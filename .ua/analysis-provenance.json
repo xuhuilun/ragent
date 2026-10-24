@@ -1,0 +1,100 @@
+{
+  "tool": {
+    "repository": "https://github.com/xuhuilun/Understand-Anything",
+    "version": "2.9.7",
+    "gitCommitHash": "e24fcf6d371bcfa529bc110bacb1bb43de1b8d33"
+  },
+  "source": {
+    "gitCommitHash": "e7d2b05aded449a3802a9d2a778dc967c666500b",
+    "analyzedAt": "2026-10-24T05:18:42.675Z",
+    "contentDigest": "54be1f3c0d33cb61c6262cefb7239b5255de140cd0e77d34652e03bf8f83d80c",
+    "ignoreFile": ".ua/.understandignore"
+  },
+  "pipeline": {
+    "nativeScan": true,
+    "nativeImportResolution": true,
+    "nativeSemanticBatching": true,
+    "nativeStructureExtraction": true,
+    "nativeBatchMerge": true,
+    "nativeFingerprints": true,
+    "parallelFileAnalyzerWorkers": 3,
+    "batches": 80,
+    "deterministicSchemaAndIntegrityValidation": true,
+    "sourceReview": true
+  },
+  "coverage": {
+    "scannedFiles": 1397,
+    "nativeStructuredFiles": 1260,
+    "nativeParserSkippedFiles": 137,
+    "unreadableFiles": 0,
+    "sourceReviewedFiles": 370,
+    "sourceReviewedFunctions": 117,
+    "fingerprintFiles": 1397,
+    "categories": {
+      "code": 1105,
+      "config": 117,
+      "docs": 136,
+      "markup": 4,
+      "data": 32,
+      "script": 3
+    }
+  },
+  "imports": {
+    "rootNativeImports": 2347,
+    "effectiveFrontendNativeAdditionalImports": 528,
+    "total": 2875,
+    "effectiveFrontendConfig": "frontend/tsconfig.app.json",
+    "supplementalMap": ".ua/supplemental-import-map.json"
+  },
+  "assemblyEnhancements": {
+    "scopedNativeFrontendImports": 528,
+    "restoredSourceBackedTests": 2,
+    "verifiedMarkdownReferences": 396
+  },
+  "stats": {
+    "analyzedFiles": 1397,
+    "coveredFiles": 1397,
+    "totalNodes": 5399,
+    "totalEdges": 12594,
+    "totalLayers": 10,
+    "tourSteps": 14,
+    "sourceReviewedFiles": 370,
+    "sourceReviewedFunctions": 117,
+    "nodeTypes": {
+      "file": 1112,
+      "class": 904,
+      "function": 3000,
+      "document": 136,
+      "config": 117,
+      "schema": 1,
+      "table": 104,
+      "service": 25
+    },
+    "edgeTypes": {
+      "contains": 6573,
+      "exports": 2378,
+      "imports": 2875,
+      "depends_on": 102,
+      "calls": 134,
+      "implements": 29,
+      "configures": 31,
+      "tested_by": 33,
+      "reads_from": 17,
+      "writes_to": 5,
+      "documents": 400,
+      "migrates": 13,
+      "deploys": 1,
+      "routes": 3
+    },
+    "orphanCount": 224
+  },
+  "limitations": [
+    "source-reviewed marks source-grounded semantic summaries, not runtime or production validation; all remaining file summaries are explicitly structural-index.",
+    "The native extractor does not follow TypeScript project references. Frontend aliases were resolved with the same native script in an isolated scope using the real tsconfig.app.json.",
+    "137 files lack native structural extraction. They retain file and purpose indices; selected text scripts/configuration were source-reviewed. Binary fixtures have no invented symbols.",
+    "Swift and Dart grammars were unavailable, but neither language appears in this project.",
+    "Some Java interface default methods are not extracted as functions. The graph is a significance-filtered code map, not a complete compiler symbol table.",
+    "Isolated nodes are retained without inventing relationships; native SQL index and environment-variable pseudo-nodes were removed during source review.",
+    "No Ragent business runtime, model, database integration, performance or retrieval-quality evaluation was executed."
+  ]
+}

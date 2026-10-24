@@ -1,0 +1,2119 @@
+{
+  "method": "native-extract-import-map-with-effective-frontend-config",
+  "effectiveConfig": "frontend/tsconfig.app.json",
+  "reason": "The native extractor does not follow TypeScript project references.",
+  "edges": [
+    {
+      "source": "frontend/@/components/ui/alert-dialog.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/@/components/ui/alert-dialog.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/badge.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/button.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/card.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/form.tsx",
+      "target": "frontend/src/components/ui/label.tsx"
+    },
+    {
+      "source": "frontend/@/components/ui/form.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/input.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/label.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/progress.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/select.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/separator.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/sheet.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/table.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/tabs.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/@/components/ui/textarea.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/harness/main.tsx",
+      "target": "frontend/src/components/agent/AgentChatInput.tsx"
+    },
+    {
+      "source": "frontend/harness/main.tsx",
+      "target": "frontend/src/components/agent/AgentLayout.tsx"
+    },
+    {
+      "source": "frontend/harness/main.tsx",
+      "target": "frontend/src/components/agent/AgentMessageList.tsx"
+    },
+    {
+      "source": "frontend/harness/main.tsx",
+      "target": "frontend/src/stores/agentChatStore.ts"
+    },
+    {
+      "source": "frontend/harness/main.tsx",
+      "target": "frontend/src/stores/authStore.ts"
+    },
+    {
+      "source": "frontend/harness/main.tsx",
+      "target": "frontend/src/styles/globals.css"
+    },
+    {
+      "source": "frontend/harness/main.tsx",
+      "target": "frontend/src/types/agent.ts"
+    },
+    {
+      "source": "frontend/src/App.tsx",
+      "target": "frontend/src/components/common/ErrorBoundary.tsx"
+    },
+    {
+      "source": "frontend/src/App.tsx",
+      "target": "frontend/src/components/common/Toast.tsx"
+    },
+    {
+      "source": "frontend/src/App.tsx",
+      "target": "frontend/src/router.tsx"
+    },
+    {
+      "source": "frontend/src/components/RelativeTime.tsx",
+      "target": "frontend/src/components/ui/tooltip.tsx"
+    },
+    {
+      "source": "frontend/src/components/RelativeTime.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/RelativeTime.tsx",
+      "target": "frontend/src/utils/time.ts"
+    },
+    {
+      "source": "frontend/src/components/admin/AgentAvatar.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/admin/AgentModeLabel.tsx",
+      "target": "frontend/src/services/agentProfileService.ts"
+    },
+    {
+      "source": "frontend/src/components/admin/CreateKnowledgeBaseDialog.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/components/admin/CreateKnowledgeBaseDialog.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/components/admin/CreateKnowledgeBaseDialog.tsx",
+      "target": "frontend/src/components/ui/form.tsx"
+    },
+    {
+      "source": "frontend/src/components/admin/CreateKnowledgeBaseDialog.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/components/admin/CreateKnowledgeBaseDialog.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/components/admin/CreateKnowledgeBaseDialog.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/components/admin/CreateKnowledgeBaseDialog.tsx",
+      "target": "frontend/src/services/settingsService.ts"
+    },
+    {
+      "source": "frontend/src/components/admin/CreateKnowledgeBaseDialog.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/components/admin/DashboardCard.tsx",
+      "target": "frontend/src/components/ui/tooltip.tsx"
+    },
+    {
+      "source": "frontend/src/components/admin/DashboardCard.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/admin/SimpleLineChart.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/admin/SpreadsheetPreview.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentChatInput.tsx",
+      "target": "frontend/src/stores/agentChatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentLayout.tsx",
+      "target": "frontend/src/components/agent/AgentRawLog.tsx"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentLayout.tsx",
+      "target": "frontend/src/components/agent/AgentSidebar.tsx"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentLayout.tsx",
+      "target": "frontend/src/hooks/useGitHubStars.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentLayout.tsx",
+      "target": "frontend/src/services/agentService.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentLayout.tsx",
+      "target": "frontend/src/types/agent.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentMessageList.tsx",
+      "target": "frontend/src/components/agent/AgentTurn.tsx"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentMessageList.tsx",
+      "target": "frontend/src/components/agent/AgentWelcomeScreen.tsx"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentMessageList.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentMessageList.tsx",
+      "target": "frontend/src/types/agent.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentRawLog.tsx",
+      "target": "frontend/src/stores/agentChatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentSidebar.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentSidebar.tsx",
+      "target": "frontend/src/components/ui/dropdown-menu.tsx"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentSidebar.tsx",
+      "target": "frontend/src/stores/agentChatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentSidebar.tsx",
+      "target": "frontend/src/stores/authStore.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentSidebar.tsx",
+      "target": "frontend/src/types/agent.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentTurn.tsx",
+      "target": "frontend/src/components/agent/AgentMarkdownRenderer.tsx"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentTurn.tsx",
+      "target": "frontend/src/lib/agentTimeline.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentTurn.tsx",
+      "target": "frontend/src/stores/agentChatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentTurn.tsx",
+      "target": "frontend/src/types/agent.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentWelcomeScreen.tsx",
+      "target": "frontend/src/components/agent/AgentTurn.tsx"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentWelcomeScreen.tsx",
+      "target": "frontend/src/services/sampleQuestionService.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentWelcomeScreen.tsx",
+      "target": "frontend/src/stores/agentChatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentWelcomeScreen.tsx",
+      "target": "frontend/src/stores/authStore.ts"
+    },
+    {
+      "source": "frontend/src/components/agent/AgentWelcomeScreen.tsx",
+      "target": "frontend/src/types/agent.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/ChatInput.tsx",
+      "target": "frontend/src/components/ui/textarea.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/ChatInput.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/ChatInput.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/FeedbackButtons.tsx",
+      "target": "frontend/src/components/chat/ThumbIcons.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/FeedbackButtons.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/FeedbackButtons.tsx",
+      "target": "frontend/src/components/ui/dropdown-menu.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/FeedbackButtons.tsx",
+      "target": "frontend/src/lib/markdownToText.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/FeedbackButtons.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/FeedbackButtons.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/FeedbackButtons.tsx",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/MarkdownRenderer.tsx",
+      "target": "frontend/src/components/chat/SourceCitation.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/MarkdownRenderer.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/MarkdownRenderer.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/MarkdownRenderer.tsx",
+      "target": "frontend/src/stores/themeStore.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/MarkdownRenderer.tsx",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageItem.tsx",
+      "target": "frontend/src/components/chat/FeedbackButtons.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageItem.tsx",
+      "target": "frontend/src/components/chat/MarkdownRenderer.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageItem.tsx",
+      "target": "frontend/src/components/chat/RecommendedQuestions.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageItem.tsx",
+      "target": "frontend/src/components/chat/RecommendedQuestionsButton.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageItem.tsx",
+      "target": "frontend/src/components/chat/SourcesButton.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageItem.tsx",
+      "target": "frontend/src/components/chat/ThinkingIndicator.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageItem.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageItem.tsx",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageList.tsx",
+      "target": "frontend/src/components/chat/MessageItem.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageList.tsx",
+      "target": "frontend/src/components/chat/QuestionRail.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageList.tsx",
+      "target": "frontend/src/components/chat/WelcomeScreen.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageList.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageList.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/MessageList.tsx",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/QuestionRail.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/RecommendedQuestions.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/RecommendedQuestions.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/RecommendedQuestions.tsx",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/RecommendedQuestionsButton.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/RecommendedQuestionsButton.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/RecommendedQuestionsButton.tsx",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourceCitation.tsx",
+      "target": "frontend/src/components/chat/SourceIcon.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/SourceCitation.tsx",
+      "target": "frontend/src/components/ui/tooltip.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/SourceCitation.tsx",
+      "target": "frontend/src/lib/source.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourceCitation.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourceCitation.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourceCitation.tsx",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourceIcon.tsx",
+      "target": "frontend/src/lib/source.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourceIcon.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourceIcon.tsx",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourcesButton.tsx",
+      "target": "frontend/src/components/chat/SourceIcon.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/SourcesButton.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourcesButton.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourcesButton.tsx",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourcesPanel.tsx",
+      "target": "frontend/src/components/chat/SourceIcon.tsx"
+    },
+    {
+      "source": "frontend/src/components/chat/SourcesPanel.tsx",
+      "target": "frontend/src/lib/source.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourcesPanel.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/SourcesPanel.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/WelcomeScreen.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/WelcomeScreen.tsx",
+      "target": "frontend/src/services/sampleQuestionService.ts"
+    },
+    {
+      "source": "frontend/src/components/chat/WelcomeScreen.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/common/Avatar.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/common/EngineGate.tsx",
+      "target": "frontend/src/components/common/Loading.tsx"
+    },
+    {
+      "source": "frontend/src/components/common/EngineGate.tsx",
+      "target": "frontend/src/pages/AgentChatPage.tsx"
+    },
+    {
+      "source": "frontend/src/components/common/EngineGate.tsx",
+      "target": "frontend/src/pages/ChatPage.tsx"
+    },
+    {
+      "source": "frontend/src/components/common/EngineGate.tsx",
+      "target": "frontend/src/stores/engineStore.ts"
+    },
+    {
+      "source": "frontend/src/components/common/ErrorBoundary.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/components/common/Loading.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/document/DocumentPreview.tsx",
+      "target": "frontend/src/components/chat/MarkdownRenderer.tsx"
+    },
+    {
+      "source": "frontend/src/components/document/DocumentPreview.tsx",
+      "target": "frontend/src/lib/csvToMarkdown.ts"
+    },
+    {
+      "source": "frontend/src/components/document/DocumentPreview.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/components/document/DocxPreview.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/components/document/PdfPreview.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/components/layout/Header.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/components/layout/Header.tsx",
+      "target": "frontend/src/hooks/useGitHubStars.ts"
+    },
+    {
+      "source": "frontend/src/components/layout/Header.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/layout/MainLayout.tsx",
+      "target": "frontend/src/components/layout/Header.tsx"
+    },
+    {
+      "source": "frontend/src/components/layout/MainLayout.tsx",
+      "target": "frontend/src/components/layout/Sidebar.tsx"
+    },
+    {
+      "source": "frontend/src/components/layout/Sidebar.tsx",
+      "target": "frontend/src/components/common/Loading.tsx"
+    },
+    {
+      "source": "frontend/src/components/layout/Sidebar.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/components/layout/Sidebar.tsx",
+      "target": "frontend/src/components/ui/dropdown-menu.tsx"
+    },
+    {
+      "source": "frontend/src/components/layout/Sidebar.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/layout/Sidebar.tsx",
+      "target": "frontend/src/stores/authStore.ts"
+    },
+    {
+      "source": "frontend/src/components/layout/Sidebar.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/session/SessionItem.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/components/session/SessionItem.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/components/session/SessionItem.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/session/SessionItem.tsx",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/components/session/SessionItem.tsx",
+      "target": "frontend/src/utils/helpers.ts"
+    },
+    {
+      "source": "frontend/src/components/session/SessionList.tsx",
+      "target": "frontend/src/components/common/Loading.tsx"
+    },
+    {
+      "source": "frontend/src/components/session/SessionList.tsx",
+      "target": "frontend/src/components/session/SessionItem.tsx"
+    },
+    {
+      "source": "frontend/src/components/session/SessionList.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/alert-dialog.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/components/ui/alert-dialog.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/badge.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/button.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/card.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/checkbox.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/dialog.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/dropdown-menu.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/form.tsx",
+      "target": "frontend/src/components/ui/label.tsx"
+    },
+    {
+      "source": "frontend/src/components/ui/form.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/input.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/label.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/select.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/separator.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/table.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/textarea.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/components/ui/tooltip.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/hooks/useAgentStream.ts",
+      "target": "frontend/src/types/agent.ts"
+    },
+    {
+      "source": "frontend/src/hooks/useAuth.ts",
+      "target": "frontend/src/stores/authStore.ts"
+    },
+    {
+      "source": "frontend/src/hooks/useChat.ts",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/hooks/useStreamResponse.ts",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/lib/agentTimeline.ts",
+      "target": "frontend/src/types/agent.ts"
+    },
+    {
+      "source": "frontend/src/lib/source.ts",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/main.tsx",
+      "target": "frontend/src/App.tsx"
+    },
+    {
+      "source": "frontend/src/main.tsx",
+      "target": "frontend/src/stores/authStore.ts"
+    },
+    {
+      "source": "frontend/src/main.tsx",
+      "target": "frontend/src/stores/themeStore.ts"
+    },
+    {
+      "source": "frontend/src/main.tsx",
+      "target": "frontend/src/styles/globals.css"
+    },
+    {
+      "source": "frontend/src/pages/AgentChatPage.tsx",
+      "target": "frontend/src/components/agent/AgentChatInput.tsx"
+    },
+    {
+      "source": "frontend/src/pages/AgentChatPage.tsx",
+      "target": "frontend/src/components/agent/AgentLayout.tsx"
+    },
+    {
+      "source": "frontend/src/pages/AgentChatPage.tsx",
+      "target": "frontend/src/components/agent/AgentMessageList.tsx"
+    },
+    {
+      "source": "frontend/src/pages/AgentChatPage.tsx",
+      "target": "frontend/src/stores/agentChatStore.ts"
+    },
+    {
+      "source": "frontend/src/pages/ChangeLogsPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/ChangeLogsPage.tsx",
+      "target": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx"
+    },
+    {
+      "source": "frontend/src/pages/ChatPage.tsx",
+      "target": "frontend/src/components/chat/ChatInput.tsx"
+    },
+    {
+      "source": "frontend/src/pages/ChatPage.tsx",
+      "target": "frontend/src/components/chat/MessageList.tsx"
+    },
+    {
+      "source": "frontend/src/pages/ChatPage.tsx",
+      "target": "frontend/src/components/chat/SourcesPanel.tsx"
+    },
+    {
+      "source": "frontend/src/pages/ChatPage.tsx",
+      "target": "frontend/src/components/layout/MainLayout.tsx"
+    },
+    {
+      "source": "frontend/src/pages/ChatPage.tsx",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/pages/DocPreviewPage.tsx",
+      "target": "frontend/src/components/document/DocumentPreview.tsx"
+    },
+    {
+      "source": "frontend/src/pages/DocPreviewPage.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/LoginPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/LoginPage.tsx",
+      "target": "frontend/src/components/ui/checkbox.tsx"
+    },
+    {
+      "source": "frontend/src/pages/LoginPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/LoginPage.tsx",
+      "target": "frontend/src/stores/authStore.ts"
+    },
+    {
+      "source": "frontend/src/pages/NotFoundPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/AdminLayout.tsx",
+      "target": "frontend/src/components/common/Avatar.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/AdminLayout.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/AdminLayout.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/AdminLayout.tsx",
+      "target": "frontend/src/components/ui/dropdown-menu.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/AdminLayout.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/AdminLayout.tsx",
+      "target": "frontend/src/hooks/useGitHubStars.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/AdminLayout.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/AdminLayout.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/AdminLayout.tsx",
+      "target": "frontend/src/services/userService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/AdminLayout.tsx",
+      "target": "frontend/src/stores/authStore.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillEditPage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillEditPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillEditPage.tsx",
+      "target": "frontend/src/components/ui/checkbox.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillEditPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillEditPage.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillEditPage.tsx",
+      "target": "frontend/src/components/ui/textarea.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillEditPage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillEditPage.tsx",
+      "target": "frontend/src/services/agentSkillService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillEditPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillPage.tsx",
+      "target": "frontend/src/components/RelativeTime.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillPage.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillPage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillPage.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillPage.tsx",
+      "target": "frontend/src/services/agentSkillService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/agent-skills/AgentSkillPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/components/RelativeTime.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/components/admin/AgentAvatar.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/components/admin/AgentModeLabel.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/components/ui/dropdown-menu.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/components/ui/textarea.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/services/agentProfileService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentProfilePage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentPromptPage.tsx",
+      "target": "frontend/src/components/admin/AgentModeLabel.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentPromptPage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentPromptPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentPromptPage.tsx",
+      "target": "frontend/src/components/ui/textarea.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentPromptPage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentPromptPage.tsx",
+      "target": "frontend/src/services/agentProfileService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/agents/AgentPromptPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx",
+      "target": "frontend/src/components/RelativeTime.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx",
+      "target": "frontend/src/services/bizChangeLogService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/AgentDashboard.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/AgentDashboard.tsx",
+      "target": "frontend/src/services/dashboardService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/AgentDashboardSections.tsx",
+      "target": "frontend/src/components/admin/DashboardCard.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/AgentDashboardSections.tsx",
+      "target": "frontend/src/components/admin/vizTokens.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/AgentDashboardSections.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/AgentDashboardSections.tsx",
+      "target": "frontend/src/services/dashboardService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/AgentDetailDialogs.tsx",
+      "target": "frontend/src/components/admin/vizTokens.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/AgentDetailDialogs.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/AgentDetailDialogs.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/AgentDetailDialogs.tsx",
+      "target": "frontend/src/services/dashboardService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardCommon.tsx",
+      "target": "frontend/src/components/admin/DashboardCard.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardCommon.tsx",
+      "target": "frontend/src/components/admin/SimpleLineChart.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardCommon.tsx",
+      "target": "frontend/src/components/admin/vizTokens.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardCommon.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardCommon.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardCommon.tsx",
+      "target": "frontend/src/services/dashboardService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardCommon.tsx",
+      "target": "frontend/src/stores/engineStore.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardPage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardPrimitives.tsx",
+      "target": "frontend/src/components/admin/DashboardCard.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardPrimitives.tsx",
+      "target": "frontend/src/components/admin/vizTokens.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardPrimitives.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/DashboardPrimitives.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/WorkflowDashboard.tsx",
+      "target": "frontend/src/components/admin/DashboardCard.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/WorkflowDashboard.tsx",
+      "target": "frontend/src/components/admin/SimpleLineChart.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/WorkflowDashboard.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/dashboard/WorkflowDashboard.tsx",
+      "target": "frontend/src/services/dashboardService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/components/RelativeTime.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/components/ui/form.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/components/ui/textarea.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/services/ingestionService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/services/settingsService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/ingestion/IngestionPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentEditPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentEditPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentEditPage.tsx",
+      "target": "frontend/src/components/ui/checkbox.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentEditPage.tsx",
+      "target": "frontend/src/components/ui/form.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentEditPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentEditPage.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentEditPage.tsx",
+      "target": "frontend/src/components/ui/textarea.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentEditPage.tsx",
+      "target": "frontend/src/services/intentTreeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentEditPage.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentEditPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/components/ui/checkbox.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/services/intentTreeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/components/ui/checkbox.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/components/ui/form.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/components/ui/textarea.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/services/intentTreeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/KnowledgeBaseMultiSelect.tsx",
+      "target": "frontend/src/components/ui/dropdown-menu.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/KnowledgeBaseMultiSelect.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/intent-tree/KnowledgeBaseMultiSelect.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge-graph/KnowledgeGraphPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge-graph/KnowledgeGraphPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge-graph/KnowledgeGraphPage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge-graph/KnowledgeGraphPage.tsx",
+      "target": "frontend/src/services/knowledgeGraphService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge-graph/KnowledgeGraphPage.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge-graph/KnowledgeGraphPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/components/RelativeTime.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/components/ui/textarea.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/components/ui/tooltip.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/RelativeTime.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/document/DocumentPreview.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/ui/checkbox.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/ui/dropdown-menu.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/ui/form.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/components/ui/tooltip.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/services/ingestionService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/services/settingsService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx",
+      "target": "frontend/src/utils/time.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/components/RelativeTime.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/components/admin/CreateKnowledgeBaseDialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/services/knowledgeService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx",
+      "target": "frontend/src/components/RelativeTime.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx",
+      "target": "frontend/src/services/queryTermMappingService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/sample-questions/SampleQuestionPage.tsx",
+      "target": "frontend/src/components/RelativeTime.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/sample-questions/SampleQuestionPage.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/sample-questions/SampleQuestionPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/sample-questions/SampleQuestionPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/sample-questions/SampleQuestionPage.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/sample-questions/SampleQuestionPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/sample-questions/SampleQuestionPage.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/sample-questions/SampleQuestionPage.tsx",
+      "target": "frontend/src/components/ui/textarea.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/sample-questions/SampleQuestionPage.tsx",
+      "target": "frontend/src/services/sampleQuestionService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/sample-questions/SampleQuestionPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/settings/SystemSettingsPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/settings/SystemSettingsPage.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/settings/SystemSettingsPage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/settings/SystemSettingsPage.tsx",
+      "target": "frontend/src/services/settingsService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/settings/SystemSettingsPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTraceDetailPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTraceDetailPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTraceDetailPage.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTraceDetailPage.tsx",
+      "target": "frontend/src/pages/admin/traces/components/TraceStatusChip.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTraceDetailPage.tsx",
+      "target": "frontend/src/pages/admin/traces/traceUtils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTraceDetailPage.tsx",
+      "target": "frontend/src/services/ragTraceService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTraceDetailPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTracePage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTracePage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTracePage.tsx",
+      "target": "frontend/src/pages/admin/traces/components/RunsTable.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTracePage.tsx",
+      "target": "frontend/src/pages/admin/traces/components/StatCard.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTracePage.tsx",
+      "target": "frontend/src/pages/admin/traces/traceUtils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTracePage.tsx",
+      "target": "frontend/src/services/ragTraceService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/RagTracePage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/FilterBar.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/FilterBar.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/FilterBar.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/FilterBar.tsx",
+      "target": "frontend/src/pages/admin/traces/traceUtils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/PageHeader.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/RunsTable.tsx",
+      "target": "frontend/src/components/RelativeTime.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/RunsTable.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/RunsTable.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/RunsTable.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/RunsTable.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/RunsTable.tsx",
+      "target": "frontend/src/pages/admin/traces/components/TraceStatusChip.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/RunsTable.tsx",
+      "target": "frontend/src/pages/admin/traces/traceUtils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/RunsTable.tsx",
+      "target": "frontend/src/services/ragTraceService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/RunsTable.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/StatCard.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/TraceStatusChip.tsx",
+      "target": "frontend/src/lib/utils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/components/TraceStatusChip.tsx",
+      "target": "frontend/src/pages/admin/traces/traceUtils.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/traces/traceUtils.ts",
+      "target": "frontend/src/services/ragTraceService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/components/RelativeTime.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/components/common/Avatar.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/components/ui/alert-dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/components/ui/badge.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/components/ui/button.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/components/ui/card.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/components/ui/dialog.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/components/ui/input.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/components/ui/select.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/components/ui/table.tsx"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/services/userService.ts"
+    },
+    {
+      "source": "frontend/src/pages/admin/users/UserListPage.tsx",
+      "target": "frontend/src/utils/error.ts"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/components/common/EngineGate.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/ChangeLogsPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/DocPreviewPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/LoginPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/NotFoundPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/AdminLayout.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/agent-skills/AgentSkillEditPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/agent-skills/AgentSkillPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/agents/AgentProfilePage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/agents/AgentPromptPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/change-logs/BizChangeLogPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/dashboard/DashboardPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/ingestion/IngestionPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/intent-tree/IntentEditPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/intent-tree/IntentListPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/intent-tree/IntentTreePage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/knowledge-graph/KnowledgeGraphPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/knowledge/KnowledgeChunksPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/knowledge/KnowledgeDocumentsPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/knowledge/KnowledgeListPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/query-term-mapping/QueryTermMappingPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/sample-questions/SampleQuestionPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/settings/SystemSettingsPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/traces/RagTraceDetailPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/traces/RagTracePage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/pages/admin/users/UserListPage.tsx"
+    },
+    {
+      "source": "frontend/src/router.tsx",
+      "target": "frontend/src/stores/authStore.ts"
+    },
+    {
+      "source": "frontend/src/services/agentProfileService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/agentService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/agentService.ts",
+      "target": "frontend/src/types/agent.ts"
+    },
+    {
+      "source": "frontend/src/services/agentSkillService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/api.ts",
+      "target": "frontend/src/utils/storage.ts"
+    },
+    {
+      "source": "frontend/src/services/authService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/authService.ts",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/services/bizChangeLogService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/chatService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/chatService.ts",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/services/dashboardService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/dashboardService.ts",
+      "target": "frontend/src/stores/engineStore.ts"
+    },
+    {
+      "source": "frontend/src/services/ingestionService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/intentTreeService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/knowledgeGraphService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/queryTermMappingService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/ragTraceService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/sampleQuestionService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/sessionService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/sessionService.ts",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/services/settingsService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/services/userService.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/stores/agentChatStore.ts",
+      "target": "frontend/src/hooks/useAgentStream.ts"
+    },
+    {
+      "source": "frontend/src/stores/agentChatStore.ts",
+      "target": "frontend/src/lib/agentTimeline.ts"
+    },
+    {
+      "source": "frontend/src/stores/agentChatStore.ts",
+      "target": "frontend/src/services/agentService.ts"
+    },
+    {
+      "source": "frontend/src/stores/agentChatStore.ts",
+      "target": "frontend/src/types/agent.ts"
+    },
+    {
+      "source": "frontend/src/stores/agentChatStore.ts",
+      "target": "frontend/src/utils/helpers.ts"
+    },
+    {
+      "source": "frontend/src/stores/agentChatStore.ts",
+      "target": "frontend/src/utils/storage.ts"
+    },
+    {
+      "source": "frontend/src/stores/authStore.ts",
+      "target": "frontend/src/services/api.ts"
+    },
+    {
+      "source": "frontend/src/stores/authStore.ts",
+      "target": "frontend/src/services/authService.ts"
+    },
+    {
+      "source": "frontend/src/stores/authStore.ts",
+      "target": "frontend/src/stores/chatStore.ts"
+    },
+    {
+      "source": "frontend/src/stores/authStore.ts",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/stores/authStore.ts",
+      "target": "frontend/src/utils/storage.ts"
+    },
+    {
+      "source": "frontend/src/stores/chatStore.ts",
+      "target": "frontend/src/hooks/useStreamResponse.ts"
+    },
+    {
+      "source": "frontend/src/stores/chatStore.ts",
+      "target": "frontend/src/services/chatService.ts"
+    },
+    {
+      "source": "frontend/src/stores/chatStore.ts",
+      "target": "frontend/src/services/sessionService.ts"
+    },
+    {
+      "source": "frontend/src/stores/chatStore.ts",
+      "target": "frontend/src/types/index.ts"
+    },
+    {
+      "source": "frontend/src/stores/chatStore.ts",
+      "target": "frontend/src/utils/helpers.ts"
+    },
+    {
+      "source": "frontend/src/stores/chatStore.ts",
+      "target": "frontend/src/utils/storage.ts"
+    },
+    {
+      "source": "frontend/src/stores/engineStore.ts",
+      "target": "frontend/src/services/settingsService.ts"
+    },
+    {
+      "source": "frontend/src/stores/themeStore.ts",
+      "target": "frontend/src/utils/storage.ts"
+    },
+    {
+      "source": "frontend/src/utils/storage.ts",
+      "target": "frontend/src/types/index.ts"
+    }
+  ]
+}
