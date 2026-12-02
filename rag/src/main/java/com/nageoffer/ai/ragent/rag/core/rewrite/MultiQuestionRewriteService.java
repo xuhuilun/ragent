@@ -46,7 +46,39 @@ import java.util.stream.Collectors;
 import static com.nageoffer.ai.ragent.rag.constant.RAGConstant.QUERY_REWRITE_AND_SPLIT_PROMPT_PATH;
 
 /**
- * 查询预处理：改写 + 拆分多问句
+ * 【14天精读 · Day 6】查询预处理服务：领域术语归一化 + 多轮指代改写 + 复合问句拆分
+ * <p>
+ * <b>本文件职责：</b>
+ * 对用户输入（或主 Agent 传入的查询词）先做确定性领域术语归一化，再依据配置选择
+ * 「快速档 LLM 改写并拆分为多个独立子问题」或「基于标点的规则拆分」，产出标准 {@link RewriteResult}。
+ * <p>
+ * <b>上下游调用关系：</b>
+ * <ul>
+ *   <li>上游调用方：{@code KnowledgeSearchFacade#search}（Agent 模式，传入空历史 {@code List.of()}，侧重术语归一化与拆子问）
+ *       以及 Workflow 编排入口（传入多轮会话历史，兼做跨轮指代消解与拆子问）。</li>
+ *   <li>下游依赖：{@link QueryTermMappingService}（同义词/简称归一化）、{@link PromptTemplateLoader}（改写拆分系统提示词）、
+ *       {@link LLMService}（{@link Tier#FAST} 快速档调用）及 {@link LLMResponseCleaner}（剥离 Markdown 代码围栏）。</li>
+ * </ul>
+ * <p>
+ * <b>解决的痛点与设计取舍：</b>
+ * <ul>
+ *   <li><b>一问多意图导致的召回稀释：</b>用户一句话同时问两三个主题时，整句做单次向量检索会导致语义中心偏移；
+ *       拆成独立子问题后，下游 {@code RetrievalEngine} 可为每个子问题独立判定意图与作用域并并行召回。</li>
+ *   <li><b>历史选择性裁剪（全留提问、助手仅留最近 2 条有效回答）：</b>
+ *       跨轮回指的主体绝大多数来自用户历史提问，故用户提问全部保留；助手回复只在紧邻轮次被借代，
+ *       限制最近 {@link #MAX_ASSISTANT_MESSAGES} 条且剔除中断/限流异常回复，既省 Token 又防旧话题串台。</li>
+ *   <li><b>低温度、禁思考、快速档：</b>改写拆分属前置结构化预处理，用 {@link Tier#FAST} + {@code temperature=0.1}
+ *       + {@code thinking=false} 换取确定 JSON 输出与极低首字延迟。</li>
+ * </ul>
+ * <p>
+ * <b>事务 / 超时 / 降级边界：</b>
+ * <ul>
+ *   <li>纯只读预处理，无事务；超时与重试交由底层 {@link LLMService} 的 {@code Tier.FAST} 档位内多候选容错处理，不跨档升级。</li>
+ *   <li><b>三层平滑降级（永不因改写层阻断主检索）：</b>
+ *       ① 开关 {@code queryRewriteEnabled=false} → 降级到 {@link #ruleBasedSplit} 标点规则拆分；
+ *       ② LLM 调用抛异常 / 返回非法 JSON / {@code rewrite} 为空 → 回落 {@code fallback}（归一化后的单一原问句）并打失败/降级 Trace；
+ *       ③ {@code rewrite} 有效但 {@code sub_questions} 为空 → 自动以 {@code List.of(rewrite)} 补齐，保证下游子问题列表恒非空。</li>
+ * </ul>
  */
 @Slf4j
 @Service
@@ -54,33 +86,49 @@ import static com.nageoffer.ai.ragent.rag.constant.RAGConstant.QUERY_REWRITE_AND
 public class MultiQuestionRewriteService implements QueryRewriteService {
 
     /**
-     * 喂给改写的助手回复条数上限
+     * 喂给改写模型的助手回复条数上限：仅保留最近 2 条有效回答，避免陈旧长回复占 Token 与引发实体串台
      */
     private static final int MAX_ASSISTANT_MESSAGES = 2;
 
+    // 底层快速档模型调用、全局检索开关、业务术语归一化器与提示词加载器
     private final LLMService llmService;
     private final RAGConfigProperties ragConfigProperties;
     private final QueryTermMappingService queryTermMappingService;
     private final PromptTemplateLoader promptTemplateLoader;
 
+    /**
+     * 执行查询归一化、指代改写与多子问拆分
+     *
+     * @param userQuestion 原始用户问题或主 Agent 传入的独立查询
+     * @param history      会话历史（Agent 模式下由门面传 {@code List.of()}）
+     * @return 含改写后主问题与非空子问题列表的 {@link RewriteResult}
+     */
     @Override
     @RagTraceNode(name = "query-rewrite-and-split", type = "REWRITE")
     public RewriteResult rewriteWithSplit(String userQuestion, List<ChatMessage> history) {
+        // ① 先做确定性术语归一化（如简称/别名映射为知识库标准词），无论是否启用 LLM 改写都必走此步
         String normalizedQuestion = queryTermMappingService.normalize(userQuestion);
+        // ② 降级开关：关闭 LLM 改写时，直接走纯标点规则拆分，零模型延迟与成本
         if (!ragConfigProperties.getQueryRewriteEnabled()) {
             return new RewriteResult(normalizedQuestion, ruleBasedSplit(normalizedQuestion));
         }
+        // ③ 开启 LLM 改写：调用快速档模型同步完成指代消解与子问题拆分
         return callLLMRewriteAndSplit(normalizedQuestion, userQuestion, history);
     }
 
+    /**
+     * 组装改写请求并调用 {@link Tier#FAST} 模型，失败或解析异常时无感降级回归一化问题
+     */
     private RewriteResult callLLMRewriteAndSplit(String normalizedQuestion,
                                                  String originalQuestion,
                                                  List<ChatMessage> history) {
+        // ① 加载改写+拆分专用系统提示词，并按策略裁剪会话历史
         String systemPrompt = promptTemplateLoader.load(QUERY_REWRITE_AND_SPLIT_PROMPT_PATH);
         List<ChatMessage> rewriteHistory = selectRewriteHistory(history);
         ChatRequest req = buildRewriteRequest(systemPrompt, normalizedQuestion, rewriteHistory);
 
-        // 快速档调用；解析失败或调用失败均用归一化问题兜底（档位内多候选已提供传输容错，不再跨档升级）
+        // ② 预构造兜底结果：快速档调用；解析失败或调用失败均用归一化问题兜底（档位内多候选已提供传输容错，不再跨档升级）
+        //    为什么不跨档升级到高阶慢模型：改写只是检索前置环节，拖长延迟得不偿失，保住归一化原问句即可正常召回
         RewriteResult fallback = new RewriteResult(normalizedQuestion, List.of(normalizedQuestion));
         RewriteResult result;
         try {
@@ -92,6 +140,7 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
             result = fallback;
         }
 
+        // ③ 记录改写前后对照日志与 Trace（用引用相等 result == fallback 精准标记是否走了降级路径）
         log.info("""
                 RAG用户问题查询改写+拆分：
                 原始问题：{}
@@ -115,6 +164,7 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
         if (CollUtil.isEmpty(history)) {
             return List.of();
         }
+        // 倒序扫描 + 头插（addFirst）：既能自然筛出「最近的 2 条有效助手回复」，又能 O(N) 保持原有时间升序不变
         Deque<ChatMessage> selected = new ArrayDeque<>(history.size());
         int remainingAssistantMessages = MAX_ASSISTANT_MESSAGES;
         for (int i = history.size() - 1; i >= 0; i--) {
@@ -140,6 +190,9 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
         return status == null || status == ChatMessage.MessageStatus.NORMAL;
     }
 
+    /**
+     * 构造改写请求：固定低温度（0.1）、窄采样（topP=0.3）并关闭思考链，保证结构化 JSON 稳定且低延迟
+     */
     private ChatRequest buildRewriteRequest(String systemPrompt,
                                             String question,
                                             List<ChatMessage> rewriteHistory) {
@@ -159,16 +212,19 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
                 .build();
     }
 
-
+    /**
+     * 解析模型返回的 JSON（期望格式 {@code {"rewrite":"...", "sub_questions":[...]}}），任一格式异常均返回 {@code null} 触发上层降级
+     */
     private RewriteResult parseRewriteAndSplit(String raw) {
         try {
-            // 移除可能存在的 Markdown 代码块标记
+            // ① 移除可能存在的 Markdown 代码块标记（如 ```json ... ```），容错模型不遵守纯 JSON 约定
             String cleaned = LLMResponseCleaner.stripMarkdownCodeFence(raw);
 
             JsonElement root = JsonParser.parseString(cleaned);
             if (!root.isJsonObject()) {
                 return null;
             }
+            // ② 提取主改写句与非空字符串子问题数组
             JsonObject obj = root.getAsJsonObject();
             String rewrite = obj.has("rewrite") ? obj.get("rewrite").getAsString().trim() : "";
             List<String> subs = new ArrayList<>();
@@ -183,9 +239,11 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
                     }
                 }
             }
+            // ③ 主改写为空视为解析无效，返回 null 交由上层回退 normalizedQuestion
             if (StrUtil.isBlank(rewrite)) {
                 return null;
             }
+            // ④ 子问题数组缺失或全空时，自动补齐为单元素 [rewrite]，保障下游不出现空子问列表
             if (CollUtil.isEmpty(subs)) {
                 subs = List.of(rewrite);
             }
@@ -196,6 +254,9 @@ public class MultiQuestionRewriteService implements QueryRewriteService {
         }
     }
 
+    /**
+     * 关闭 LLM 改写时的确定性降级切分：按中英文问号、句号、分号与换行符拆分子问，并统一补齐问号结尾
+     */
     private List<String> ruleBasedSplit(String question) {
         // 兜底：按常见分隔符拆分
         List<String> parts = Arrays.stream(question.split("[?？。；;\\n]+"))

@@ -100,37 +100,94 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * 【14天精读 · Day 5】知识库文档全生命周期管理服务（上传建档、异步分块调度与摄取编排入口）
+ * <p>
+ * <b>本文件职责：</b>
+ * 承接文档上传建档（{@code PENDING}）、触发异步分块（RocketMQ 事务消息置 {@code RUNNING}）、
+ * 消费端实际执行分块摄取（{@code executeChunk} / {@code runChunkTask}），以及文档的启停、删改查、
+ * Markdown 原文预览和分块执行日志查询。
+ * <p>
+ * <b>上下游调用关系：</b>
+ * <ul>
+ *   <li>上游调用方：{@code KnowledgeDocumentController}（管理端 HTTP 接口）、URL 定时拉取调度器，
+ *       以及 {@code KnowledgeDocumentChunkConsumer}（MQ 消费端回调 {@link #executeChunk(String)}）。</li>
+ *   <li>下游依赖：{@link FileStorageService} / {@link RemoteFileFetcher}（文件落盘与远程抓取）、
+ *       {@link ParserRegistry}（MIME 前置可解析校验）、{@link MessageQueueProducer}（RocketMQ 事务消息）、
+ *       {@link IngestionKernel}（五步摄取核心）、{@link ChunkIndexWriter}（多存储落点删除/替换）、
+ *       {@link KnowledgeDocumentScheduleService}（URL 文档定时同步计划）。</li>
+ * </ul>
+ * <p>
+ * <b>解决的痛点与设计取舍：</b>
+ * <ul>
+ *   <li><b>上传与分块解耦：</b>{@link #upload} 仅完成校验、文件持久化与建档（状态置 {@code PENDING}），
+ *       避免解析/向量化长耗时拖垮 HTTP 请求。</li>
+ *   <li><b>事务消息保状态一致：</b>{@link #startChunk} 采用 RocketMQ 事务消息，将「DB 条件更新置 {@code RUNNING}」
+ *       与「投递分块事件」绑定为最终一致，同时用 {@code status != RUNNING} 乐观锁拦截并发重复触发。</li>
+ *   <li><b>状态/日志外置、内核纯净：</b>分块日志落库、阶段耗时汇总与异常转 {@code FAILED} 均收口在
+ *       {@link #runChunkTask}，下层 {@link IngestionKernel} 不感知任务状态机。</li>
+ *   <li><b>{@code PIPELINE} 模式显式熔断：</b>自定义管道重构期间直接显式报错，绝不静默回退到直接分块，
+ *       防止用户拿到与所选模式不符的切分结果。</li>
+ * </ul>
+ * <p>
+ * <b>事务 / 超时 / 降级边界：</b>
+ * <ul>
+ *   <li>{@link #upload} 不开数据库长事务：先完成纯参数校验再存文件，MIME 拦截失败时补偿删对象存储防孤儿文件。</li>
+ *   <li>{@link #startChunk} 依托 RocketMQ Half 消息 + 本地事务回调 + {@code KnowledgeDocumentChunkTransactionChecker} 回查兜底。</li>
+ *   <li>{@link #runChunkTask} 不包裹外层大事务（防止解析和远程 Embedding 长时间占用 DB 连接）；
+ *       索引写入事务收口于 {@link ChunkIndexWriter}，异常时在 {@code catch} 内通过 {@link #markChunkFailed} 短事务更新状态并落错误日志，
+ *       不再向外抛给 MQ 引发无意义重试风暴。</li>
+ *   <li>{@link #enable} 将耗时的重新向量化放在事务外执行，再通过 {@link TransactionOperations} 短事务原子切换状态与索引。</li>
+ * </ul>
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
 
+    // 知识库与文档元数据访问
     private final KnowledgeBaseMapper knowledgeBaseMapper;
     private final KnowledgeDocumentMapper documentMapper;
+    // 摄取与索引核心：MIME 路由校验、五步摄取内核、多落点索引写入器及规格编解码
     private final ParserRegistry parserRegistry;
     private final IngestionKernel ingestionKernel;
     private final ChunkIndexWriter chunkIndexWriter;
     private final IngestionSpecCodec ingestionSpecCodec;
+    // 文件与向量/分块运维依赖
     private final FileStorageService fileStorageService;
     private final VectorStoreService vectorStoreService;
     private final KnowledgeChunkService knowledgeChunkService;
     private final ObjectMapper objectMapper;
+    // URL 定时拉取与历史 Pipeline 编排依赖（PIPELINE 模式当前重构暂停）
     private final KnowledgeDocumentScheduleService scheduleService;
     private final IngestionPipelineService ingestionPipelineService;
     private final IngestionPipelineMapper ingestionPipelineMapper;
     private final IngestionEngine ingestionEngine;
+    // 分块日志与分块表 Mapper
     private final KnowledgeDocumentChunkLogMapper chunkLogMapper;
     private final KnowledgeChunkMapper chunkMapper;
+    // 编程式短事务模板与 RocketMQ 事务消息发送器
     private final TransactionOperations transactionOperations;
     private final MessageQueueProducer messageQueueProducer;
     private final KnowledgeScheduleProperties scheduleProperties;
     private final RemoteFileFetcher remoteFileFetcher;
+    // 知识库 L2 配置 + 部署 L1 维度 -> 唯一 VectorTarget 派生器
     private final VectorTargetResolver vectorTargetResolver;
+    // 操作审计日志上下文（配合 @LogRecord 记录变更前后快照）
     private final BizChangeLogContext bizChangeLogContext;
 
+    /**
+     * 文档分块异步任务 Topic，支持通过 {@code unique-name} 做多环境/开发者隔离
+     */
     @Value("knowledge-document-chunk_topic${unique-name:}")
     private String chunkTopic;
 
+    /**
+     * 上传或登记文档并完成初始建档（状态固定落为 {@code PENDING}）
+     * <p>
+     * 为什么不在此处顺手执行分块：文档解析（尤其是 PDF 版面/图片）与向量嵌入耗时可达数十秒，
+     * 建档与分块解耦后，上传接口能快速返回文档记录，由用户或调度器另行调用 {@link #startChunk(String)} 异步触发。
+     */
     @Override
     @LogRecord(
             success = "上传文档：{{#bizChangeName}}",
@@ -142,21 +199,27 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
             condition = BizChangeLogContext.RECORD_CONDITION
     )
     public KnowledgeDocumentVO upload(String kbId, KnowledgeDocumentUploadRequest requestParam, MultipartFile file) {
+        // ① 校验归属知识库存在性，确保后续能取得 collectionName 作为对象存储桶/分区名
         KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(kbId);
         Assert.notNull(kbDO, () -> new ClientException("知识库不存在"));
 
+        // ② 纯参数校验前置：规范化来源类型（FILE / URL），校验 URL 地址与定时 Cron 合法性
         SourceType sourceType = SourceType.normalize(requestParam.getSourceType());
         validateSourceAndSchedule(sourceType, requestParam);
         // 摄取配置的校验排在存文件之前：它只看请求参数，而一旦落了对象再抛异常，
         // 存储里就留下一个没有文档指向它的孤儿。纯校验一律前置到第一个副作用之前
         ProcessModeConfig modeConfig = resolveProcessModeConfig(requestParam);
+
+        // ③ 执行第一个外部副作用：将本地上传文件或远程 URL 文件持久化到对象存储，并探测文件名/大小/MIME
         StoredFileDTO stored = resolveStoredFile(kbDO.getCollectionName(), sourceType, requestParam.getSourceLocation(), file);
-        // 前置拦截：与分块阶段同一套 MIME 路由，无解析器的类型直接拒绝，不落库不发 MQ
+        // ④ 前置拦截：与分块阶段同一套 MIME 路由，无解析器的类型直接拒绝，不落库不发 MQ；
+        //    同时补偿删除刚刚落盘的对象文件，防止对象存储堆积无主孤儿文件
         if (!parserRegistry.canParse(stored.getMimeType())) {
             fileStorageService.deleteByUrl(stored.getUrl());
             throw new ClientException("暂不支持的文件类型：" + stored.getDetectedType());
         }
 
+        // ⑤ 构造文档元数据并落库：初始启用（enabled=1）、分块数为 0、状态为 PENDING（待分块）
         KnowledgeDocumentDO documentDO = KnowledgeDocumentDO.builder()
                 .kbId(kbId)
                 .docName(stored.getOriginalFilename())
@@ -178,12 +241,21 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .updatedBy(UserContext.getUsername())
                 .build();
         documentMapper.insert(documentDO);
+        // ⑥ 写入业务变更审计上下文，供 @LogRecord 切面落库操作快照
         bizChangeLogContext.put(String.valueOf(documentDO.getId()), null, documentDO);
         bizChangeLogContext.putName(documentDO.getDocName());
 
         return toVO(documentDO);
     }
 
+    /**
+     * 触发文档异步分块：通过 RocketMQ 事务消息将文档原子置为 {@code RUNNING} 并派发消费事件
+     * <p>
+     * 为什么必须使用事务消息而非「先改库再发普通 MQ」：
+     * 若先改库成功但发 MQ 失败，文档将永久卡在 {@code RUNNING}；若先发 MQ 再改库，消费者可能先于事务提交读取到旧状态。
+     * RocketMQ 事务消息先发 Half 消息，再在本地事务回调中执行 DB 乐观更新，成功则 Commit 放行消费、异常则 Rollback 撤销消息；
+     * 若应用在本地事务后宕机，Broker 会回调 {@code KnowledgeDocumentChunkTransactionChecker} 检查文档是否已处于 {@code RUNNING}。
+     */
     @Override
     @LogRecord(
             success = "开始文档分块：{{#bizChangeName}}",
@@ -195,14 +267,16 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
             condition = BizChangeLogContext.RECORD_CONDITION
     )
     public void startChunk(String docId) {
+        // ① 前置存在性与启用态校验
         KnowledgeDocumentDO beforeDO = documentMapper.selectById(docId);
         Assert.notNull(beforeDO, () -> new ClientException("文档不存在"));
 
-        //文档被禁用，无法执行分块操作，否则会检索到不允许的向量
+        // 文档被禁用，无法执行分块操作，否则会检索到不允许的向量
         if (!Integer.valueOf(1).equals(beforeDO.getEnabled())) {
             throw new ClientException("文档未启用，暂不支持分块操作");
         }
 
+        // ② 留存变更前快照，并构造携带当前操作人的异步事件（消费线程无 HTTP 上下文，靠此字段还原操作人）
         bizChangeLogContext.putName(beforeDO.getDocName());
         KnowledgeDocumentDO before = BeanUtil.copyProperties(beforeDO, KnowledgeDocumentDO.class);
         KnowledgeDocumentChunkEvent event = KnowledgeDocumentChunkEvent.builder()
@@ -210,12 +284,14 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .operator(UserContext.getUsername())
                 .build();
 
+        // ③ 发送 RocketMQ 事务消息：Half 消息成功后执行本地事务回调
         messageQueueProducer.sendInTransaction(
                 chunkTopic,
                 docId,
                 "文档分块",
                 event,
                 arg -> {
+                    // 乐观锁抢占：仅当 status != RUNNING 时才置为 RUNNING，防止并发双击或定时任务重复触发同一文档。
                     // Wrapper 更新不触发 updateTime 自动填充, 显式刷新, 使卡死恢复以分块开始时刻为基准
                     int updated = documentMapper.update(
                             new LambdaUpdateWrapper<KnowledgeDocumentDO>()
@@ -225,11 +301,13 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                                     .eq(KnowledgeDocumentDO::getId, docId)
                                     .ne(KnowledgeDocumentDO::getStatus, DocumentStatus.RUNNING.getCode())
                     );
+                    // 影响行数为 0 说明要么并发被删、要么已有分块任务正在运行，抛异常触发 Half 消息回滚
                     if (updated == 0) {
                         KnowledgeDocumentDO documentDO = documentMapper.selectById(docId);
                         Assert.notNull(documentDO, () -> new ClientException("文档不存在"));
                         throw new ClientException("文档分块操作正在进行中，请稍后再试");
                     }
+                    // 补齐事件归属知识库 ID，并在同一本地事务内登记/更新 URL 文档的定时拉取计划
                     KnowledgeDocumentDO documentDO = documentMapper.selectById(docId);
                     event.setKbId(documentDO.getKbId());
                     scheduleService.upsertSchedule(documentDO);
@@ -238,8 +316,12 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         bizChangeLogContext.put(docId, before, documentMapper.selectById(docId));
     }
 
+    /**
+     * 分块任务执行入口：由 {@code KnowledgeDocumentChunkConsumer} 在恢复 {@link UserContext} 后调用
+     */
     @Override
     public void executeChunk(String docId) {
+        // 幂等防护：消息排队期间若文档已被删除，直接跳过并正常消费确认，避免无意义的报错重试
         KnowledgeDocumentDO documentDO = documentMapper.selectById(docId);
         if (documentDO == null) {
             log.warn("文档不存在，跳过分块任务, docId={}", docId);
@@ -249,7 +331,18 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         runChunkTask(documentDO);
     }
 
+    /**
+     * 执行单篇文档的完整摄取任务，并维护任务状态机（{@code RUNNING} → {@code SUCCESS / FAILED}）与分阶段耗时日志
+     * <p>
+     * <b>设计边界：</b>
+     * <ul>
+     *   <li>本方法作为外层编排壳，承担「解析配置 → 预写 {@code RUNNING} 日志 → 调用内核 → 回写最终态与日志」职责；</li>
+     *   <li>异常全部在 {@code catch} 中收敛为文档 {@code FAILED} 状态与日志错误信息，不再向上抛出，
+     *       避免大文档因内容/模型错误在 MQ 侧反复重试消耗算力与 Token。</li>
+     * </ul>
+     */
     private void runChunkTask(KnowledgeDocumentDO documentDO) {
+        // ① 解析执行所需的全部上下文：处理模式、向量落点（模型+维度+分区）、摄取规格与文档轻量引用
         String docId = documentDO.getId();
         ProcessMode processMode = ProcessMode.normalize(documentDO.getProcessMode());
         KnowledgeBaseDO kbDO = knowledgeBaseMapper.selectById(documentDO.getKbId());
@@ -257,6 +350,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         IngestionSpec spec = ingestionSpecCodec.read(documentDO.getIngestionSpec());
         DocumentRef doc = documentRef(documentDO);
 
+        // ② 先落一条 RUNNING 状态的分块执行日志，即便任务中途崩溃也能在排查页看到开始时间与所用档位
         KnowledgeDocumentChunkLogDO chunkLog = KnowledgeDocumentChunkLogDO.builder()
                 .docId(docId)
                 .status(DocumentStatus.RUNNING.getCode())
@@ -274,8 +368,10 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         long persistDuration = 0;
 
         try {
-            // 管道模式暂停服务：管道将按自定义代码 / 动态脚本重新设计，届时分块沿用同一内核，
-            // 下面这段连同 runPipelineProcess 一并重写。此处显式失败，不静默改用默认分块配置
+            // ③ PIPELINE 模式显式边界：管道模式暂停服务，将在后续按自定义代码 / 动态脚本重新设计，
+            //    届时分块沿用同一内核，下面这段连同 runPipelineProcess 一并重写。
+            //    为什么这里显式抛异常而不是静默回退到默认分块：静默降级会让用户以为走了自定义管道，
+            //    产出不符合预期的切块且难以排错，因此宁可明确失败提示改用直接分块。
             if (ProcessMode.PIPELINE == processMode) {
                 // long start = System.currentTimeMillis();
                 // List<EmbeddedChunk> chunks = runPipelineProcess(documentDO, kbDO, target);
@@ -288,20 +384,23 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 throw new ClientException("管道模式重构中，暂不可用，请改用直接分块：docId=" + docId);
             }
 
+            // ④ 直接分块主路径：读取原始字节并交由 IngestionKernel 执行固定五步摄取（识别→解析→分块→嵌入→写库）
             IngestionOutcome outcome = ingestionKernel.run(doc, readFileBytes(documentDO), spec, target);
             extractDuration = outcome.timings().parseMillis();
             chunkDuration = outcome.timings().chunkMillis();
             embedDuration = outcome.timings().embedMillis();
             persistDuration = outcome.timings().indexMillis();
             int savedCount = outcome.chunkCount();
-            // 回填字节探测出的真实 MIME；展示用的 file_type 仍由扩展名决定，两者互不导出
+            // ⑤ 回填字节探测出的真实 MIME；展示用的 file_type 仍由扩展名决定，两者互不导出
             refreshMimeType(docId, outcome.mimeType());
 
+            // ⑥ 全部落点写入成功后，再将文档状态切换为 SUCCESS 并回填最终耗时与分块总数
             markChunkSucceeded(docId, savedCount);
             long totalDuration = System.currentTimeMillis() - totalStartTime;
             updateChunkLog(chunkLog.getId(), DocumentStatus.SUCCESS.getCode(), savedCount,
                     extractDuration, chunkDuration, embedDuration, persistDuration, totalDuration, null);
         } catch (Exception e) {
+            // ⑦ 失败收敛：独立短事务置文档 FAILED，并更新日志错误信息，防止文档滞留 RUNNING
             log.error("文档分块任务执行失败：docId={}", docId, e);
             markChunkFailed(documentDO.getId());
             long totalDuration = System.currentTimeMillis() - totalStartTime;
@@ -310,10 +409,16 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         }
     }
 
+    /**
+     * 构造跨层传递的轻量文档引用，避免下层摄取内核直接依赖持久化实体 {@link KnowledgeDocumentDO}
+     */
     private DocumentRef documentRef(KnowledgeDocumentDO documentDO) {
         return new DocumentRef(documentDO.getId(), documentDO.getKbId(), documentDO.getDocName());
     }
 
+    /**
+     * 将文档标记为分块成功并回写分块数量与操作人（依赖消费线程已恢复的 {@link UserContext}）
+     */
     private void markChunkSucceeded(String docId, int chunkCount) {
         documentMapper.updateById(KnowledgeDocumentDO.builder()
                 .id(docId)
@@ -323,6 +428,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .build());
     }
 
+    /**
+     * 用摄取阶段字节魔数探测出的真实 MIME 修正文档元数据
+     */
     private void refreshMimeType(String docId, String mimeType) {
         if (!StringUtils.hasText(mimeType)) {
             return;
@@ -330,6 +438,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         documentMapper.updateById(KnowledgeDocumentDO.builder().id(docId).mimeType(mimeType).build());
     }
 
+    /**
+     * 从对象存储完整读取原始文档字节流，供摄取内核执行魔数识别与结构化解析
+     */
     private byte[] readFileBytes(KnowledgeDocumentDO documentDO) {
         try (InputStream is = fileStorageService.openStream(documentDO.getFileUrl())) {
             return is.readAllBytes();
@@ -338,6 +449,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         }
     }
 
+    /**
+     * 回写分块执行日志的终态、分块数、四阶段耗时、总耗时、结束时间及失败原因
+     */
     private void updateChunkLog(String logId, String status, int chunkCount, long extractDuration,
                                 long chunkDuration, long embedDuration, long persistDuration,
                                 long totalDuration, String errorMessage) {
@@ -356,11 +470,14 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         chunkLogMapper.updateById(update);
     }
 
+    /**
+     * 规范化后的处理模式配置值对象：直接分块只保留 {@code ingestionSpec}，管道模式只保留 {@code pipelineId}
+     */
     private record ProcessModeConfig(ProcessMode processMode, String ingestionSpec, String pipelineId) {
     }
 
     /**
-     * 使用 Pipeline 处理文档，失败直接抛异常，由 runChunkTask 统一处理错误状态
+     * 使用 Pipeline 处理文档（当前因管道模式重构而暂未启用），失败直接抛异常，由 runChunkTask 统一处理错误状态
      */
     private List<EmbeddedChunk> runPipelineProcess(KnowledgeDocumentDO documentDO,
                                                    KnowledgeBaseDO kbDO,
@@ -383,6 +500,7 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .vectorSpaceId(VectorSpaceId.builder()
                         .logicalName(kbDO.getCollectionName())
                         .build())
+                // 由外层统一经 ChunkIndexWriter 写入全部落点，避免 Pipeline 节点私自写库导致多落点不一致
                 .skipIndexerWrite(true)
                 .build();
 
@@ -401,6 +519,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         return chunks;
     }
 
+    /**
+     * 同步执行文档分块的内部便捷入口（例如定时拉取触发场景），直接复用 {@link #runChunkTask}
+     */
     public void chunkDocument(KnowledgeDocumentDO documentDO) {
         if (documentDO == null) {
             return;
@@ -408,6 +529,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         runChunkTask(documentDO);
     }
 
+    /**
+     * 在独立短事务中将文档状态置为 {@code FAILED}，确保即使上游异常或事务回滚也能落盘失败态
+     */
     private void markChunkFailed(String docId) {
         transactionOperations.executeWithoutResult(status -> {
             KnowledgeDocumentDO update = new KnowledgeDocumentDO();
@@ -418,6 +542,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         });
     }
 
+    /**
+     * 逻辑删除文档并级联清理定时计划、分块日志、关系库/向量库索引与对象存储文件（分块 {@code RUNNING} 时禁止删除）
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(
@@ -455,6 +582,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         bizChangeLogContext.put(docId, before, null);
     }
 
+    /**
+     * 按文档 ID 查询单篇文档详情
+     */
     @Override
     public KnowledgeDocumentVO get(String docId) {
         KnowledgeDocumentDO documentDO = documentMapper.selectById(docId);
@@ -462,6 +592,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         return toVO(documentDO);
     }
 
+    /**
+     * 更新文档名称、处理模式/摄取配置及 URL 定时拉取参数（分块 {@code RUNNING} 时禁止修改）
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
     @LogRecord(
@@ -573,6 +706,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         bizChangeLogContext.put(docId, before, documentMapper.selectById(docId));
     }
 
+    /**
+     * 分页查询指定知识库下的文档列表，并补充标注哪些文档存在人工编辑过的分块
+     */
     @Override
     public IPage<KnowledgeDocumentVO> page(String kbId, KnowledgeDocumentPageRequest requestParam) {
         Page<KnowledgeDocumentDO> pageParam = new Page<>(requestParam.getCurrent(), requestParam.getSize());
@@ -610,6 +746,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         return vo;
     }
 
+    /**
+     * 批量识别存在人工二次编辑分块的文档 ID（以 {@code update_time} 晚于 {@code create_time} 超过 1 秒为判据）
+     */
     private Set<String> findEditedDocIds(List<String> docIds) {
         if (docIds == null || docIds.isEmpty()) {
             return Collections.emptySet();
@@ -623,6 +762,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 .collect(Collectors.toSet());
     }
 
+    /**
+     * 跨知识库按文档名称模糊检索（上限 20 条），并批量回填所属知识库名称
+     */
     @Override
     public List<KnowledgeDocumentSearchVO> search(String keyword, int limit) {
         if (!StringUtils.hasText(keyword)) {
@@ -667,6 +809,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         return records;
     }
 
+    /**
+     * 启用或禁用文档，并同步启停其定时计划、分块记录与向量索引（禁用时删向量，启用时在事务外重算向量再入库）
+     */
     @Override
     @LogRecord(
             success = "{{#enabled ? '启用' : '禁用'}}文档：{{#bizChangeName}}",
@@ -726,6 +871,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         bizChangeLogContext.put(docId, before, documentMapper.selectById(docId));
     }
 
+    /**
+     * 分页查询文档历史分块日志，并补充管道名称及「其他耗时」统计
+     */
     @Override
     public IPage<KnowledgeDocumentChunkLogVO> getChunkLogs(String docId, Page<KnowledgeDocumentChunkLogVO> page) {
         Page<KnowledgeDocumentChunkLogDO> mpPage = new Page<>(page.getCurrent(), page.getSize());
@@ -770,6 +918,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         return voPage;
     }
 
+    /**
+     * 计算分块总耗时扣除已知子阶段后的剩余开销（例如文件读取、MIME 探测与状态回写等）
+     */
     private static long getOther(KnowledgeDocumentChunkLogDO each, Long totalDuration) {
         String mode = each.getProcessMode();
         boolean pipelineMode = ProcessMode.PIPELINE.getValue().equalsIgnoreCase(mode);
@@ -782,10 +933,16 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
                 : totalDuration - extract - chunk - embed - persist;
     }
 
+    /**
+     * 判断是否启用了 URL 来源文档的定时拉取
+     */
     private boolean isScheduleEnabled(SourceType sourceType, KnowledgeDocumentUploadRequest request) {
         return SourceType.URL == sourceType && Boolean.TRUE.equals(request.getScheduleEnabled());
     }
 
+    /**
+     * 上传前置校验：检查 URL 来源地址、Cron 表达式合法性及最小调度周期限制
+     */
     private void validateSourceAndSchedule(SourceType sourceType, KnowledgeDocumentUploadRequest request) {
         String sourceLocation = StrUtil.trimToNull(request.getSourceLocation());
         if (SourceType.URL == sourceType && !StringUtils.hasText(sourceLocation)) {
@@ -807,6 +964,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         }
     }
 
+    /**
+     * 上传前置解析处理模式：直接分块归一化 {@code ingestionSpec}，管道模式校验 {@code pipelineId} 存在性
+     */
     private ProcessModeConfig resolveProcessModeConfig(KnowledgeDocumentUploadRequest request) {
         ProcessMode processMode = ProcessMode.normalize(request.getProcessMode());
         if (ProcessMode.CHUNK == processMode) {
@@ -824,6 +984,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         }
     }
 
+    /**
+     * 按来源类型保存原始文件：本地文件直接上传对象存储，URL 类型由远程抓取器拉取并转存
+     */
     private StoredFileDTO resolveStoredFile(String bucketName, SourceType sourceType, String sourceLocation, MultipartFile file) {
         if (SourceType.FILE == sourceType) {
             Assert.notNull(file, () -> new ClientException("上传文件不能为空"));
@@ -833,6 +996,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
     }
 
 
+    /**
+     * 预览 Markdown 文档的 UTF-8 原始文本内容
+     */
     @Override
     public String preview(String docId) {
         KnowledgeDocumentDO documentDO = documentMapper.selectById(docId);
@@ -849,6 +1015,9 @@ public class KnowledgeDocumentServiceImpl implements KnowledgeDocumentService {
         }
     }
 
+    /**
+     * 尽力删除对象存储中的原始文件，失败仅记录告警不阻断数据库删除主流程
+     */
     private void deleteStoredFileQuietly(KnowledgeDocumentDO documentDO) {
         if (documentDO == null || !StringUtils.hasText(documentDO.getFileUrl())) {
             return;

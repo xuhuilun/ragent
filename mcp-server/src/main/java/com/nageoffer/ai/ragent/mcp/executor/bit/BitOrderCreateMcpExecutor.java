@@ -59,9 +59,41 @@ import static com.nageoffer.ai.ragent.mcp.executor.McpToolSchema.integer;
 import static com.nageoffer.ai.ragent.mcp.executor.McpToolSchema.string;
 
 /**
- * 从购物车下单，一个事务里走完校验、扣库存、核销券、建单、扣减购物车
+ * 【14天精读 · Day 4】电商购物车建单 MCP 执行器（{@code create_order}）：单事务锁行、重算价格、防超卖扣库存与券核销兜住模型幻觉
  * <p>
- * 金额、库存、券三样全部服务端现算现扣，模型转述的价格和可用性一律不采信
+ * 从购物车下单，一个事务里走完校验、扣库存、核销券、建单、扣减购物车；
+ * 金额、库存、券三样全部服务端现算现扣，模型转述的价格和可用性一律不采信。
+ * <p>
+ * 上下游调用关系：
+ * <ul>
+ *   <li>注册与发现：{@link #createOrderToolSpecification()} 作为 Spring Bean 自动汇入 {@code McpServerConfig#mcpServer}，
+ *       因标注 {@link McpToolAnnotations#WRITE}，在 Agent 侧默认强制触发 HITL 人工确认；</li>
+ *   <li>上游调用：用户确认通过后，{@code AgentChatServiceImpl} → {@code McpToolProxy} 携带 {@code _meta["com.nageoffer.ragent/userId"]}
+ *       经 {@code /mcp} 调入 {@link #handleCall}；</li>
+ *   <li>下游持久层：{@link CartMapper}（{@code FOR UPDATE OF c} 锁购物车行与扣减）、{@link ProductSkuMapper}（条件原子扣库存）、
+ *       {@link UserCouponMapper}（查询持券与条件原子核销）、{@link OrderMapper} / {@link OrderItemMapper}（写订单主子表与读历史收货人）；</li>
+ *   <li>超时补偿：创建后的订单处于 {@code STATUS_PENDING}（待支付），超时未付由后台 {@code BitOrderReleaser} 自动取消并退回库存与优惠券。</li>
+ * </ul>
+ * <p>
+ * 解决的痛点与设计取舍（如何彻底兜住大模型幻觉与并发风险）：
+ * <ul>
+ *   <li>绝不信任模型的价格/折扣/库存认知：工具入参 Schema 故意不接收 {@code price}、{@code totalAmount}、{@code discount} 等字段，
+ *       只收 {@code skuCode/quantity/couponCode} 与可选收货信息；商品单价、品类别小计、优惠券门槛与实付金额全部在建单事务内从库里现查现算；</li>
+ *   <li>为什么锁购物车只锁 {@code t_cart}（{@code FOR UPDATE OF c}）而不锁商品表：锁当前用户的购物车行能串行化同一用户并发重放建单，
+ *       避免购物车被扣穿；不锁 {@code t_product_sku} 则避免全站买家抢购同一热销 SKU 时在读阶段排大队，高并发防超卖交给后续原子 SQL
+ *       {@code UPDATE t_product_sku SET stock = stock - ? WHERE status = '在售' AND stock >= ?} 靠受影响行数兜底；</li>
+ *   <li>为什么业务拒绝路径也必须手动 {@code status.setRollbackOnly()}：{@link TransactionTemplate} 只在抛出未捕获运行异常时自动回滚，
+ *       而本执行器为给模型返回可读的业务拒因（库存刚被抢光、券刚被用掉），会正常返回 {@code CallToolResult(isError=true)}；
+ *       若不显式标记 {@code setRollbackOnly()}，前面已经执行完的扣库存或插订单 SQL 会随事务正常提交，酿成库存/脏单泄漏；</li>
+ *   <li>脱敏防回填设计：查询工具吐给模型的手机号与地址都是打码值，Schema 说明明确要求不传即沿用历史明文，回执中也继续对沿用的历史项打码。</li>
+ * </ul>
+ * <p>
+ * 安全、并发与事务边界：
+ * <ul>
+ *   <li>身份隔离边界：严格从带外 {@code _meta} 读取 {@code userId}，缺失直接拒绝（绝不降级成按 null 查询），所有 SQL 均强绑 {@code userId} 防越权；</li>
+ *   <li>强一致事务边界：整个 {@link #placeOrder} 包裹在单次 {@link TransactionTemplate} 事务内，库存、订单、优惠券、购物车四表要么同成要么全回滚；</li>
+ *   <li>资金安全边界：下单仅占库存、建待支付单，绝不自动扣款，支付拆分为独立写工具二次确认。</li>
+ * </ul>
  */
 @Slf4j
 @Component
@@ -75,6 +107,7 @@ public class BitOrderCreateMcpExecutor {
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
     private final UserCouponMapper userCouponMapper;
+    // 编程式事务模板：精确包裹建单 6 步，配合 status.setRollbackOnly() 在返回业务拒绝对象时同样触发整单回滚
     private final TransactionTemplate bitTransactionTemplate;
     private final BitProperties bitProperties;
 
@@ -86,6 +119,14 @@ public class BitOrderCreateMcpExecutor {
                 .build();
     }
 
+    /**
+     * ① 定义工具 Schema 与读写注解：
+     * <ul>
+     *   <li>每个属性上的 {@code .title(...)} 会被 {@code AgentToolCatalog} 提取出来作为前端 HITL 确认卡的中文表单标签；</li>
+     *   <li>显式标注 {@link McpToolAnnotations#WRITE}（{@code readOnlyHint=false}），既通过 {@code McpServerConfig} 启动校验，
+     *       又让 Agent 侧强制弹出确认卡。</li>
+     * </ul>
+     */
     private Tool buildTool() {
         JsonSchema inputSchema = McpToolSchema.object()
                 .required(array("items", "要购买的商品列表，每项填写 skuCode 和 quantity。"
@@ -116,13 +157,18 @@ public class BitOrderCreateMcpExecutor {
                 .build();
     }
 
+    /**
+     * ② 远程调用总入口：强校验 {@code _meta} 身份 → 解析并校验入参格式 → 开启事务建单 → 统一异常脱敏
+     */
     private CallToolResult handleCall(CallToolRequest request) {
         long startMs = System.currentTimeMillis();
+        // ① 强校验透传身份：userId 只能来自服务端注入的 _meta，取不到立刻拒绝对外，绝不降级成空用户查询
         String userId = McpToolResults.userId(request);
         if (userId == null) {
             return McpToolResults.identityRequired(TOOL_ID);
         }
         try {
+            // ② 在开事务前先完成纯内存参数解析与格式校验，非法入参直接抛 McpToolException，不占数据库连接
             Map<String, Object> args = McpToolResults.args(request);
             Map<String, Integer> quantities = parseItems(args.get("items"));
             String couponCode = StrUtil.trimToNull(MapUtil.getStr(args, "couponCode"));
@@ -131,6 +177,7 @@ public class BitOrderCreateMcpExecutor {
                     StrUtil.trimToNull(MapUtil.getStr(args, "receiverPhone")),
                     StrUtil.trimToNull(MapUtil.getStr(args, "receiverAddress")));
 
+            // ③ 开启编程式数据库事务，把锁购物车、重算金额、扣库存、落单、核销券、扣购物车绑定为一个原子单元
             CallToolResult result = bitTransactionTemplate.execute(
                     status -> placeOrder(status, userId, quantities, couponCode, input));
 
@@ -140,10 +187,14 @@ public class BitOrderCreateMcpExecutor {
         } catch (Exception e) {
             log.error("MCP 工具调用失败, toolId={}, elapsed={}ms",
                     TOOL_ID, System.currentTimeMillis() - startMs, e);
+            // ④ 统一脱敏出口：仅 McpToolException 文案对模型可见，底层 SQL/运行时异常只留在服务端日志
             return McpToolResults.failure("下单", e);
         }
     }
 
+    /**
+     * 严格解析并防呆校验 {@code items} 列表，拦截大模型可能传出的小数、负数、超大整数或重复 SKU
+     */
     private Map<String, Integer> parseItems(Object value) {
         if (!(value instanceof List<?> items) || items.isEmpty()) {
             throw new McpToolException("请在 items 中逐项填写商品型号和购买数量，订单未创建");
@@ -157,6 +208,8 @@ public class BitOrderCreateMcpExecutor {
             }
             int count;
             try {
+                // 为什么用 BigDecimal#intValueExact 而不是直接 quantity.intValue()：
+                // 直接 intValue() 会静默截断小数（如把 1.5 当 1）或溢出回绕，intValueExact() 对小数和越界一律严格抛错
                 count = new BigDecimal(quantity.toString()).intValueExact();
             } catch (NumberFormatException | ArithmeticException e) {
                 throw new McpToolException("购买数量必须为正整数且不超过整数范围，订单未创建");
@@ -164,6 +217,7 @@ public class BitOrderCreateMcpExecutor {
             if (count <= 0) {
                 throw new McpToolException("购买数量必须大于 0，订单未创建");
             }
+            // 禁止同一 SKU 拆成两条重复传入，防止绕过数量校验或造成订单明细重复行
             if (quantities.putIfAbsent(code.trim(), count) != null) {
                 throw new McpToolException("同一商品型号不能重复填写，订单未创建");
             }
@@ -172,12 +226,16 @@ public class BitOrderCreateMcpExecutor {
     }
 
     /**
-     * 六步全在一个事务里，任何一步不成立就整单回滚
+     * 核心建单事务：六步全在一个事务里，任何一步不成立就整单回滚。
      * <p>
-     * 回绝路径也 setRollbackOnly：前面几步可能已经扣了库存，让它们留在库里就是漏
+     * 为什么每个业务回绝路径都要显式调 {@code status.setRollbackOnly()}：
+     * 这里返回的是普通 {@link CallToolResult} 而非抛异常，Spring 事务不会自动回滚；
+     * 前面几步可能已经扣了部分商品库存或插了订单行，不手动回滚就会把半成品脏数据提交进库。
      */
     private CallToolResult placeOrder(TransactionStatus status, String userId,
                                       Map<String, Integer> quantities, String couponCode, Receiver input) {
+        // ① 锁定当前用户购物车目标行（SELECT ... FOR UPDATE OF c）并联合查询最新 SKU 单价、在售状态、实时库存与类目；
+        // 并一次性校验缺失、车内数量不足、下架与库存不足，避免用户反复重试踩同一个坑
         List<String> skuCodes = new ArrayList<>(quantities.keySet());
         List<CartLineResult> lines = loadLines(userId, skuCodes);
         CallToolResult rejection = checkLines(lines, quantities);
@@ -186,6 +244,8 @@ public class BitOrderCreateMcpExecutor {
             return rejection;
         }
 
+        // ② 服务端重算金额（彻底兜住模型算术幻觉与过期价格）：
+        // 全部使用数据库实时单价 line.getPrice() 与本次购买数 line.getQuantity() 计算商品总额与品类小计
         BigDecimal total = BigDecimal.ZERO;
         Map<String, BigDecimal> categoryAmounts = new LinkedHashMap<>();
         for (CartLineResult line : lines) {
@@ -194,6 +254,8 @@ public class BitOrderCreateMcpExecutor {
             categoryAmounts.merge(line.getCategory(), subtotal, BigDecimal::add);
         }
 
+        // ③ 优惠券实时校验与试算：查持券表并调用共享规则引擎 BitCouponRules（与查询工具共用同一套口径），
+        // 校验券存在性、有效期、使用状态、满减门槛与品类限制，由服务端算出真实 discount，不信模型宣称的抵扣额
         BigDecimal discount = BigDecimal.ZERO;
         String couponLabel = null;
         if (couponCode != null) {
@@ -213,12 +275,16 @@ public class BitOrderCreateMcpExecutor {
                     coupon.getName(), coupon.getCouponCode(), BitToolSupport.money(discount));
         }
 
+        // ④ 收货信息补齐：模型漏传的字段自动从当前用户最近一笔订单补齐真实明文，三项仍不全则拒单
         Receiver receiver = resolveReceiver(userId, input);
         if (receiver == null) {
             status.setRollbackOnly();
             return BitToolSupport.rejected("没有可用的收货信息，需要收货人、手机号和完整地址，订单未创建");
         }
 
+        // ⑤ 原子条件扣库存（高并发防超卖核心）：
+        // 底层 SQL 带 WHERE sku_code = ? AND status = '在售' AND stock >= ?，靠受影响行数判成败；
+        // 只要任意一件商品返回 0（说明刚被并发抢光或下架），立刻 setRollbackOnly 回滚前面已经扣掉的所有商品库存
         for (CartLineResult line : lines) {
             int deducted = productSkuMapper.deductStock(line.getSkuCode(), line.getQuantity());
             if (deducted == 0) {
@@ -228,6 +294,7 @@ public class BitOrderCreateMcpExecutor {
             }
         }
 
+        // ⑥ 落库待支付订单与订单明细（应付金额用 max(0) 兜底防负数）、原子核销优惠券、扣减并清理归零购物车
         String orderNo = IdWorker.getIdStr();
         BigDecimal payAmount = total.subtract(discount).max(BigDecimal.ZERO);
         orderMapper.insert(OrderDO.builder()
@@ -243,6 +310,7 @@ public class BitOrderCreateMcpExecutor {
                     .build());
         }
 
+        // 原子核销优惠券（防并发一券多用）：SQL 条件带 status = '未使用'，返回 0 说明刚被另一笔并发单抢用，立即回滚库存与订单
         if (couponCode != null) {
             int used = userCouponMapper.use(orderNo, userId, couponCode);
             if (used == 0) {
@@ -252,6 +320,8 @@ public class BitOrderCreateMcpExecutor {
             }
         }
 
+        // 扣减已锁定的购物车行：部分购买则保留剩余数量，扣至 0 的行顺手删除保持购物车整洁；
+        // 因步骤①已用 FOR UPDATE OF c 锁住这些行，理论上必返回 1，若不为 1 属严重不变量破坏，直接抛异常回滚整单
         for (CartLineResult line : lines) {
             if (cartMapper.deductQuantity(userId, line.getSkuCode(), line.getQuantity()) != 1) {
                 throw new IllegalStateException("锁定的购物车行扣减失败");
@@ -267,12 +337,17 @@ public class BitOrderCreateMcpExecutor {
                 buildReceipt(orderNo, lines, total, discount, payAmount, couponLabel, receiver, input));
     }
 
+    /**
+     * 以 {@code FOR UPDATE OF c} 锁定当前用户待买购物车行并关联读取商品表最新价格、库存与状态；
+     * 仅锁购物车表 {@code c} 而不锁商品表，既串行化同用户并发建单，又不阻塞其他用户同时购买同一商品。
+     */
     private List<CartLineResult> loadLines(String userId, List<String> skuCodes) {
         return cartMapper.selectLinesForUpdate(userId, skuCodes);
     }
 
     /**
-     * 下架与库存不足在这里一次说清，别让用户下单失败三次才知道是同一件商品的问题
+     * 前置可读性校验：商品缺失、车内数量不足、已下架、缺货与库存不足在这里一次说清，
+     * 别让用户下单失败三次才知道是同一件商品的问题。
      */
     private CallToolResult checkLines(List<CartLineResult> lines, Map<String, Integer> quantities) {
         List<String> skuCodes = new ArrayList<>(quantities.keySet());
@@ -293,7 +368,8 @@ public class BitOrderCreateMcpExecutor {
                         "%s（%s）购物车数量不足，要买 %d 件但车里只有 %d 件，本单未创建",
                         line.getSkuName(), line.getSkuCode(), quantity, line.getQuantity()));
             }
-            // 后续库存校验、计价、订单明细与购物车扣减均使用本次购买数量
+            // 注意这里的口径切换：校验完车内数量后把 line.quantity 覆写为“本次购买数量”，
+            // 后续库存校验、服务端计价、订单明细入库与购物车扣减均统一按此购买数量执行（允许少于购物车原数量）
             line.setQuantity(quantity);
             if (!"在售".equals(line.getStatus())) {
                 return BitToolSupport.rejected(String.format(
@@ -315,7 +391,7 @@ public class BitOrderCreateMcpExecutor {
     }
 
     /**
-     * 三个字段逐项回落到最近一笔订单，本轮传了哪项就用哪项
+     * 三个收货字段逐项回落到当前用户最近一笔订单：本轮显式传了哪项就用哪项，未传的补历史明文，全齐才放行
      */
     private Receiver resolveReceiver(String userId, Receiver input) {
         if (input.complete()) {
@@ -333,6 +409,9 @@ public class BitOrderCreateMcpExecutor {
         return merged.complete() ? merged : null;
     }
 
+    /**
+     * 构造返回给大模型的权威建单回执：列明服务端重算后的订单号、逐项单价小计、优惠、实付及超时自动取消说明
+     */
     private String buildReceipt(String orderNo, List<CartLineResult> lines, BigDecimal total, BigDecimal discount,
                                 BigDecimal payAmount, String couponLabel, Receiver receiver, Receiver input) {
         StringBuilder sb = new StringBuilder();
@@ -348,7 +427,7 @@ public class BitOrderCreateMcpExecutor {
         }
         sb.append(String.format("应付金额: %s%n%n", BitToolSupport.money(payAmount)));
 
-        // 本轮用户自己给的原样回显，沿用历史订单的那几项照旧打码
+        // 隐私保护：本轮用户自己提供的明文原样回显，从历史订单自动沿用的手机号/地址照旧打码，避免历史隐私泄露进模型上下文
         sb.append(String.format("收货人: %s%n", receiver.name()));
         sb.append(String.format("手机号: %s%n", input.phone() != null
                 ? receiver.phone() : BitToolSupport.maskPhone(receiver.phone())));
