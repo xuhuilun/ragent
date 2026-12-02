@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "f41e710a-1751-4f5c-a9f0-d2f73e65010a",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "/Users/alexander/LLM/ragent/docs/archify/ragent-ingestion.architecture.json",
+  "output": "/Users/alexander/LLM/ragent/docs/archify/ragent-ingestion.html",
+  "specification": {
+    "sha256": "4381c6da64fc34726f1fed1661d409cfffbdeaced09fcdff1f48f337601801d2",
+    "bytes": 10623
+  },
+  "artifact": {
+    "sha256": "a289b4fd4adb63372cba4b6dedb2c95623842f5937e239092cd37d692384f894",
+    "bytes": 959290
+  }
+}

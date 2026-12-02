@@ -1,0 +1,312 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Ragent · 文档摄取与索引",
+    "locale": "zh-CN",
+    "output": "docs/archify/ragent-ingestion.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/nageoffer/ragent",
+      "revision": "9057ae2730e92879440b05591384519ce509d201",
+      "link_mode": "local-only"
+    },
+    "parentHref": "ragent-overview.html"
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "upload",
+      "type": "backend",
+      "label": "上传与建档",
+      "sublabel": "校验后置 PENDING",
+      "explanation": "校验来源、知识库和摄取规格；将文件保存到对象存储，检查可解析 MIME 后写入 PENDING 元数据。上传不会自动完成分块。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/service/impl/KnowledgeDocumentServiceImpl.java",
+          "line": 201,
+          "end_line": 243
+        }
+      ]
+    },
+    {
+      "id": "objects",
+      "type": "cloud",
+      "label": "原始文档",
+      "sublabel": "S3 兼容 / 可选 OSS",
+      "explanation": "本地文件直接上传；URL 来源先由 RemoteFileFetcher 抓取并保存。摄取阶段统一通过 FileStorageService.openStream(fileUrl) 读取已保存的原始字节。默认 S3 兼容，可选 OSS。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/service/impl/KnowledgeDocumentServiceImpl.java",
+          "line": 444,
+          "end_line": 449
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/service/impl/KnowledgeDocumentServiceImpl.java",
+          "line": 990,
+          "end_line": 996
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/config/StorageClientConfig.java",
+          "line": 34,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "start",
+      "type": "backend",
+      "label": "开始分块",
+      "sublabel": "显式操作 · 置 RUNNING",
+      "explanation": "文档存在且启用才可手动开始分块；事务消息的本地回调以条件更新抢占 RUNNING，并维护 URL 调度配置。上传不会自动调用本入口；定时 URL 刷新使用单独的同步执行入口。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/service/impl/KnowledgeDocumentServiceImpl.java",
+          "line": 269,
+          "end_line": 315
+        }
+      ]
+    },
+    {
+      "id": "queue",
+      "type": "messagebus",
+      "label": "RocketMQ",
+      "sublabel": "事务消息",
+      "explanation": "发送 half 消息后执行本地事务，提交后放行消费；回查由事务检查器处理。本任务未验证 Broker 的运行状态。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/service/impl/KnowledgeDocumentServiceImpl.java",
+          "line": 287,
+          "end_line": 315
+        }
+      ]
+    },
+    {
+      "id": "schedule",
+      "type": "backend",
+      "label": "URL 定时刷新",
+      "sublabel": "变化且抢占成功才执行",
+      "explanation": "按条件拉取 URL；内容未变、文档占用或调度租约丢失时跳过/中止。内容变化且持有租约并成功抢占文档后，保存新原文，在系统用户上下文直接调用 chunkDocument。此路径不发送 RocketMQ 分块消息。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/schedule/ScheduleRefreshProcessor.java",
+          "line": 149,
+          "end_line": 176
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/schedule/ScheduleRefreshProcessor.java",
+          "line": 184,
+          "end_line": 215
+        }
+      ]
+    },
+    {
+      "id": "task",
+      "type": "backend",
+      "label": "分块任务",
+      "sublabel": "恢复身份 · 复用内核",
+      "explanation": "MQ 消费者恢复操作人后调用 executeChunk；URL 调度则直接调用 chunkDocument，两者复用 runChunkTask。读取已保存原文后执行直接分块内核，内核执行异常在 try/catch 中收敛为 FAILED 和日志。初始上下文构造与日志写入在 try 外，不宣称所有异常均能回填 FAILED。PIPELINE 模式当前明确失败。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/mq/KnowledgeDocumentChunkConsumer.java",
+          "line": 79,
+          "end_line": 96
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/service/impl/KnowledgeDocumentServiceImpl.java",
+          "line": 370,
+          "end_line": 408
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/service/impl/KnowledgeDocumentServiceImpl.java",
+          "line": 522,
+          "end_line": 529
+        }
+      ],
+      "tag": "PIPELINE 暂停"
+    },
+    {
+      "id": "parse",
+      "type": "backend",
+      "label": "识别与结构分块",
+      "sublabel": "MIME × 解析档位",
+      "explanation": "DefaultIngestionKernel 先识别真实 MIME，经 ParserRegistry 取得解析器，生成结构化 Block，再由 ChunkingService 按预算切块。零字节、未知 MIME、空分块均失败。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/core/ingest/DefaultIngestionKernel.java",
+          "line": 103,
+          "end_line": 138
+        }
+      ]
+    },
+    {
+      "id": "embed",
+      "type": "backend",
+      "label": "批量嵌入",
+      "sublabel": "模型与维度来自落点",
+      "explanation": "ChunkEmbeddingService 使用 VectorTarget 中的模型与维度，为分块生成向量并校验数量和维度；耗时调用发生在索引写入的短事务之外。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/core/ingest/DefaultIngestionKernel.java",
+          "line": 141,
+          "end_line": 144
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/core/ingest/embed/ChunkEmbeddingService.java",
+          "line": 45,
+          "end_line": 110
+        }
+      ]
+    },
+    {
+      "id": "index",
+      "type": "backend",
+      "label": "索引写入器",
+      "sublabel": "本地短事务扇出",
+      "explanation": "ChunkIndexWriter 按已注册的 ChunkSink 顺序替换文档块。默认 PG 关系表与 pgvector 共数据源可本地回滚；Milvus、ES、LightRAG 等外部落点不受 JDBC 回滚控制。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/core/ingest/sink/ChunkIndexWriter.java",
+          "line": 54,
+          "end_line": 63
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/core/ingest/sink/ChunkIndexWriter.java",
+          "line": 69,
+          "end_line": 95
+        }
+      ]
+    },
+    {
+      "id": "store",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "关系块 + pgvector",
+      "explanation": "RelationalChunkSink 更新关系块；VectorChunkSink 调用可替换向量存储。当前默认 pg 后端使两类表共用本地 JDBC 事务。外部后端的接入能力不等于默认已启用。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/sink/RelationalChunkSink.java",
+          "line": 56,
+          "end_line": 80
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/vector/sink/VectorChunkSink.java",
+          "line": 47,
+          "end_line": 52
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/vector/PgVectorStoreService.java",
+          "line": 35,
+          "end_line": 55
+        }
+      ],
+      "href": "ragent-retrieval.html"
+    }
+  ],
+  "connections": [
+    {
+      "id": "upload-to-objects",
+      "from": "upload",
+      "to": "objects",
+      "label": "保存原文",
+      "variant": "default"
+    },
+    {
+      "id": "upload-to-start",
+      "from": "upload",
+      "to": "start",
+      "label": "另行触发",
+      "variant": "default"
+    },
+    {
+      "id": "start-to-queue",
+      "from": "start",
+      "to": "queue",
+      "label": "事务发布",
+      "variant": "dashed"
+    },
+    {
+      "id": "queue-to-task",
+      "from": "queue",
+      "to": "task",
+      "label": "恢复后消费",
+      "variant": "dashed"
+    },
+    {
+      "id": "task-to-objects",
+      "from": "task",
+      "to": "objects",
+      "label": "读取原文",
+      "variant": "default"
+    },
+    {
+      "id": "task-to-parse",
+      "from": "task",
+      "to": "parse",
+      "label": "直接模式",
+      "variant": "emphasis"
+    },
+    {
+      "id": "parse-to-embed",
+      "from": "parse",
+      "to": "embed",
+      "label": "结构化块",
+      "variant": "emphasis"
+    },
+    {
+      "id": "embed-to-index",
+      "from": "embed",
+      "to": "index",
+      "label": "块与向量",
+      "variant": "emphasis"
+    },
+    {
+      "id": "index-to-store",
+      "from": "index",
+      "to": "store",
+      "label": "逐落点替换",
+      "variant": "emphasis"
+    },
+    {
+      "id": "schedule-to-objects",
+      "from": "schedule",
+      "to": "objects",
+      "label": "保存更新原文"
+    },
+    {
+      "id": "schedule-to-task",
+      "from": "schedule",
+      "to": "task",
+      "label": "变化且持有运行权"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "固定摄取内核",
+      "items": [
+        "真实 MIME → 结构化解析 → 预算分块 → 批量嵌入 → 索引扇出。",
+        "上传只建档；手动分块经 MQ 消费，URL 定时刷新变化时直接复用摄取任务。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "必须保留的边界",
+      "items": [
+        "PIPELINE 自定义模式正在重构，当前明确失败；图中主路是直接分块。",
+        "同一 PG 数据源内可原子提交；外部索引写入没有跨存储 ACID 承诺。",
+        "本地上传与 URL 抓取均先保存原文；分块消费阶段统一读取 fileUrl。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "结果与检索",
+      "items": [
+        "内核成功后回填 SUCCESS 与分块数；try/catch 内的失败收敛为 FAILED 和日志。",
+        "点击 PostgreSQL 节点进入检索图，查看入库产物如何成为回答证据。"
+      ]
+    }
+  ]
+}

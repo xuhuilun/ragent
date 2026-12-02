@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Ragent Agent 执行与工具架构",
+    "locale": "zh-CN",
+    "output": "docs/archify/ragent-agent.html",
+    "quality_profile": "showcase",
+    "parentHref": "ragent-overview.html",
+    "repository": {
+      "url": "https://github.com/nageoffer/ragent",
+      "revision": "9057ae2730e92879440b05591384519ce509d201",
+      "link_mode": "local-only"
+    },
+    "views": [
+      {"id": "chat", "label": "一次对话", "focus": ["ui", "api", "run", "react", "model", "events"], "note": "业务服务启动 AgentScope 事件流，事件桥将文本与工具进度送回界面。"},
+      {"id": "tools", "label": "工具与人工确认", "focus": ["react", "tools", "knowledge", "mcp", "remote", "events", "api"], "note": "知识工具交回证据；MCP 工具先做技能复查与确认门控。"},
+      {"id": "memory", "label": "状态与记忆", "focus": ["run", "react", "state", "context", "learning", "memory"], "note": "执行状态、当前上下文、跨会话用户记忆分别维护；后台学习在轮次收尾后触发。"}
+    ]
+  },
+  "layout": {"mode": "auto"},
+  "components": [
+    {
+      "id": "ui", "type": "frontend", "label": "Agent 对话界面", "sublabel": "提问 · 确认 · 停止",
+      "explanation": "EngineGate 根据引擎类型选择 Agent 页面。对话状态仓库发起 GET 对话与 POST 确认请求，并消费服务端 SSE 事件；停止使用独立 HTTP 接口。",
+      "sources": [
+        {"path": "frontend/src/components/common/EngineGate.tsx", "line": 32, "end_line": 55, "label": "Agent 页面分流"},
+        {"path": "frontend/src/stores/agentChatStore.ts", "line": 780, "end_line": 817, "label": "提问与确认请求"},
+        {"path": "frontend/src/services/agentService.ts", "line": 49, "end_line": 52, "label": "停止请求"}
+      ]
+    },
+    {
+      "id": "api", "type": "backend", "label": "Agent 接口入口", "sublabel": "HTTP · SSE",
+      "explanation": "AgentChatController 仅在 Agent 引擎启用时注册，创建 SseEmitter 后把对话、人工确认和停止交给业务服务。确认仅传会话、消息与批准布尔值，工具名和执行参数不由客户端提交。",
+      "sources": [{"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/controller/AgentChatController.java", "line": 71, "end_line": 121, "label": "对话、确认、停止入口"}]
+    },
+    {
+      "id": "run", "type": "backend", "label": "运行编排与收尾", "sublabel": "互斥 · 审核 · 中断",
+      "explanation": "AgentChatServiceImpl 先获取 Redisson 会话锁与用户配额，再审核和启动框架事件流；待确认期间阻止新提问。运行句柄绑定订阅、中断与 SSE 生命周期；异常或取消时先补存状态、清缓存，再放锁并调度后台记忆学习。Redis 主从切换仍可能丢锁，不构成远程执行 exactly-once 保证。",
+      "sources": [
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/service/impl/AgentChatServiceImpl.java", "line": 124, "end_line": 169, "label": "互斥、审核与确认续跑"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/service/impl/AgentChatServiceImpl.java", "line": 288, "end_line": 356, "label": "订阅、取消与收尾顺序"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/service/handler/AgentRunGate.java", "line": 85, "end_line": 141, "label": "Redis 配额锁与失效边界"}
+      ]
+    },
+    {
+      "id": "react", "type": "backend", "label": "AgentScope ReAct", "sublabel": "框架推理与工具循环", "emphasis": true,
+      "explanation": "ReActAgent、事件协议、Toolkit 与权限决策接口来自 AgentScope。Ragent 的 Provider 组装主模型、业务工具、持久化适配器和中间件，并启用待处理工具恢复。人工确认续跑从服务端状态重读 ASKING 工具调用，保留真实工具名和入参；状态缺失时使确认卡过期。",
+      "sources": [
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/config/ReActAgentProvider.java", "line": 148, "end_line": 183, "label": "框架实例与业务扩展组装"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/service/impl/AgentChatServiceImpl.java", "line": 250, "end_line": 263, "label": "服务端待批工具恢复"},
+        {"path": "agent/pom.xml", "line": 20, "end_line": 29, "label": "AgentScope 框架依赖"}
+      ]
+    },
+    {
+      "id": "model", "type": "external", "label": "主对话模型", "sublabel": "按 provider 配置",
+      "explanation": "agentChatModel 独立于 ReAct 引擎，通过供应商 URL、端点与模型配置创建 OpenAI 兼容或 Anthropic 消息适配器。图中表达接口调用关系，不假定模型运行地点，也不指定当前配置中的私有供应商或凭据。",
+      "sources": [{"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/config/AgentEngineConfiguration.java", "line": 57, "end_line": 87, "label": "模型端点与适配器组装"}]
+    },
+    {
+      "id": "events", "type": "backend", "label": "事件桥与确认卡", "sublabel": "增量转发 · 消息落库",
+      "explanation": "AgentStreamEventBridge 将框架文本、推理、工具执行和 REQUIRE_USER_CONFIRM 事件映射为业务 SSE。需确认时先把消息与卡片保存为 AWAITING_CONFIRM，再发 confirm 事件结束本次流；用户后续确认会创建新的续跑 SSE。",
+      "sources": [
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/service/handler/AgentStreamEventBridge.java", "line": 153, "end_line": 168, "label": "框架事件分发"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/service/handler/AgentStreamEventBridge.java", "line": 265, "end_line": 273, "label": "文本增量 SSE"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/service/handler/AgentStreamEventBridge.java", "line": 340, "end_line": 358, "label": "确认卡先落库后发送"}
+      ]
+    },
+    {
+      "id": "tools", "type": "backend", "label": "工具目录与技能", "sublabel": "Toolkit · 手册解锁",
+      "explanation": "AgentToolCatalog 注册知识检索、按条件启用的记忆整理与 load_skill，以及 MCP 代理。加载手册后 ToolResult metadata 记录技能凭证；推理前按启用技能工具全集减去已加载手册工具集合，遮蔽尚未解锁的 schema。手册被上下文压缩移除后会重新遮蔽。遮蔽计算异常时 fail-open，因此该机制不能替代业务授权。",
+      "sources": [
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/tool/AgentToolCatalog.java", "line": 124, "end_line": 140, "label": "Toolkit 工具注册"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/skill/AgentSkillMaskingMiddleware.java", "line": 109, "end_line": 155, "label": "每轮遮蔽、解锁与异常策略"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/skill/SkillLoadTool.java", "line": 182, "end_line": 186, "label": "技能手册与加载凭证"}
+      ]
+    },
+    {
+      "id": "knowledge", "type": "backend", "label": "知识检索工具", "sublabel": "原文证据 · 答题规则",
+      "explanation": "KnowledgeSearchTool 调用 KnowledgeSearchFacade。Facade 执行查询改写、意图解析、歧义检测、多通道检索与证据筛选；返回按文档归组的原文和规则，由主 Agent 最终推理。歧义和零命中直接返回提示，不做第二次答案 LLM 合成。",
+      "drilldowns": [{"href": "ragent-retrieval.html", "label": "查看检索架构", "diagram_type": "architecture"}],
+      "sources": [
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/tool/KnowledgeSearchTool.java", "line": 86, "end_line": 127, "label": "知识工具调用 Facade"},
+        {"path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/KnowledgeSearchFacade.java", "line": 98, "end_line": 132, "label": "检索后直接交回原文与规则"}
+      ]
+    },
+    {
+      "id": "mcp", "type": "security", "label": "MCP 执行门控", "sublabel": "技能复查 · 执行前确认",
+      "explanation": "McpToolProxy 在执行前再次检查技能遮蔽，未解锁时短路返回错误，不发远程请求。工具显式要求确认或服务端未明确 readOnlyHint=true 时返回 ASK；批准续跑后才执行。服务端身份从 RuntimeContext 的 McpMeta 带外透传，绕过模型生成的入参。远程异常转为工具 ERROR，取消转为 INTERRUPTED。",
+      "sources": [
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/tool/McpToolProxy.java", "line": 111, "end_line": 165, "label": "权限决定、技能复查与远程调用"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/tool/AgentToolCatalog.java", "line": 218, "end_line": 233, "label": "保守确认策略"}
+      ]
+    },
+    {
+      "id": "remote", "type": "external", "label": "远程 MCP 工具", "sublabel": "Streamable HTTP",
+      "explanation": "AgentMcpClients 按配置创建 Streamable HTTP 客户端并发现远程工具。McpToolProxy 通过客户端发送工具名称、输入和身份元数据；本节点只声明远程工具端点，不据此推断外部服务的业务持久化或幂等保证。",
+      "sources": [
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/tool/AgentMcpClients.java", "line": 63, "end_line": 83, "label": "Streamable HTTP 连接与发现"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/tool/McpToolProxy.java", "line": 145, "end_line": 165, "label": "远程工具请求与异常收敛"}
+      ]
+    },
+    {
+      "id": "state", "type": "database", "label": "PG 执行状态", "sublabel": "会话上下文 · 待批工具",
+      "explanation": "PgAgentStateStore 实现 AgentScope AgentStateStore，以 userId、sessionId 和 key 写入或读取序列化状态。加载时补齐历史中缺失的工具结果。该状态服务于会话续跑与人工确认恢复，与跨会话用户长期记忆分开维护。",
+      "sources": [{"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/state/PgAgentStateStore.java", "line": 40, "end_line": 67, "label": "状态保存、读取与结果补齐"}]
+    },
+    {
+      "id": "context", "type": "backend", "label": "上下文记忆处理", "sublabel": "用户快照 · 裁剪与摘要",
+      "explanation": "AgentUserMemoryMiddleware 在一轮首个推理阶段读取用户长期记忆快照并缓存到 RuntimeContext，后续迭代复用。AgentContextCompactionMiddleware 处理会话可变上下文：达到压缩条件时摘要，否则尝试裁剪白名单工具结果。只影响当前上下文，不等同于后台长期记忆学习。",
+      "sources": [
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/memory/AgentUserMemoryMiddleware.java", "line": 60, "end_line": 84, "label": "首轮快照读取与缓存"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/memory/AgentContextCompactionMiddleware.java", "line": 91, "end_line": 110, "label": "推理前压缩或裁剪"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/memory/AgentContextCompactor.java", "line": 102, "end_line": 144, "label": "摘要与会话上下文改写"}
+      ]
+    },
+    {
+      "id": "learning", "type": "backend", "label": "轮后记忆学习", "sublabel": "按用户积累 · 异步裁决",
+      "explanation": "对话收尾放锁后通过 boundedElastic 异步触发 AgentMemoryLearner。长期记忆开启且累计用户发言达到门槛时，读取游标之后的用户发言，在数据库事务外调用 Judge 裁决，并预演容量；随后用短事务按预期游标提交。失败时不推游标；提交阶段异常可能返回 UNKNOWN，不能断言未写入。",
+      "sources": [
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/service/impl/AgentChatServiceImpl.java", "line": 419, "end_line": 427, "label": "轮次后异步调度"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/memory/AgentMemoryLearner.java", "line": 120, "end_line": 204, "label": "开关、门槛、裁决与失败边界"}
+      ]
+    },
+    {
+      "id": "memory", "type": "database", "label": "PG 用户长期记忆", "sublabel": "记忆条目 · 消费游标",
+      "explanation": "AgentMemoryRepository 保存跨会话用户记忆。后台提交以 last_message_id 做 CAS，只有游标仍等于读取时的值才推进并应用本批变更，两者处于同一事务；未命中则不写。该游标保护后台消费进度，不是远程工具 exactly-once，也不是旧版 revision-watermark 管线。",
+      "sources": [
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/memory/AgentMemoryRepository.java", "line": 111, "end_line": 126, "label": "用户记忆快照读取"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/memory/AgentMemoryRepository.java", "line": 253, "end_line": 266, "label": "游标与记忆原子提交"},
+        {"path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/dao/mapper/AgentMemoryCursorMapper.java", "line": 53, "end_line": 64, "label": "last_message_id 条件推进 SQL"}
+      ]
+    }
+  ],
+  "connections": [
+    {"id": "ui-api", "from": "ui", "to": "api", "label": "HTTP 请求", "variant": "emphasis"},
+    {"id": "api-run", "from": "api", "to": "run", "label": "启动或续跑", "variant": "emphasis"},
+    {"id": "run-react", "from": "run", "to": "react", "label": "订阅事件流", "variant": "emphasis"},
+    {"id": "react-model", "from": "react", "to": "model", "label": "流式推理"},
+    {"id": "react-tools", "from": "react", "to": "tools", "label": "工具调用"},
+    {"id": "tools-knowledge", "from": "tools", "to": "knowledge", "label": "检索并回传"},
+    {"id": "tools-mcp", "from": "tools", "to": "mcp", "label": "远程工具调用"},
+    {"id": "mcp-remote", "from": "mcp", "to": "remote", "label": "允许或批准后执行", "variant": "security"},
+    {"id": "react-events", "from": "react", "to": "events", "label": "文本与工具事件"},
+    {"id": "events-ui", "from": "events", "to": "ui", "label": "SSE 增量与确认", "variant": "emphasis"},
+    {"id": "react-state", "from": "react", "to": "state", "label": "状态读写"},
+    {"id": "react-context", "from": "react", "to": "context", "label": "推理前处理"},
+    {"id": "context-memory", "from": "context", "to": "memory", "label": "快照读取"},
+    {"id": "run-learning", "from": "run", "to": "learning", "label": "轮后异步", "variant": "dashed"},
+    {"id": "learning-memory", "from": "learning", "to": "memory", "label": "游标 CAS 提交"}
+  ],
+  "cards": [
+    {"dot": "cyan", "title": "先读这条对话主链", "items": ["界面 → 接口 → 运行编排 → AgentScope ReAct → 事件桥 → SSE 界面。", "主模型负责生成文本和工具决策；知识工具交回原文证据与规则，最终答案仍由主 Agent 推理。"]},
+    {"dot": "amber", "title": "执行前确认与技能边界", "items": ["MCP 工具显式要求确认，或服务端未明确声明只读时，先返回 ASK 决策并等待用户批准；执行边仅在允许或批准后成立。", "确认续跑从服务端状态取回原始工具参数；客户端仅传批准或拒绝。", "技能遮蔽同时作用于模型 schema 和代理执行前复查；计算异常时 fail-open，业务授权仍须独立保证。"]},
+    {"dot": "violet", "title": "状态与记忆分别维护", "items": ["PG 执行状态保存会话上下文与待批工具；用户记忆注入和上下文压缩在推理前进行。", "轮后学习读取用户发言、事务外裁决，再以消费游标 CAS 和记忆修改原子提交。", "摘要与记忆裁决会复用模型能力；图中主模型节点突出主 Agent 的交互调用，不展开后台模型适配细节。"]},
+    {"dot": "slate", "title": "静态证据与失败边界", "items": ["图据固定提交 9057ae2730e92879440b05591384519ce509d201 的源码绘制；未运行真实模型、数据库或远程 MCP。", "远程异常、取消和提交结果不确定均保留独立语义；Redis 锁及数据库游标不构成外部业务 exactly-once 保证。", "AgentScope 的 ReAct、Toolkit 和事件接口属于框架能力，图中的业务编排、代理、中间件和状态适配属于项目集成实现。"]}
+  ]
+}

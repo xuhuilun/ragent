@@ -1,0 +1,493 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Ragent 检索架构：工具与 Workflow",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": "docs/archify/ragent-retrieval.html",
+    "parentHref": "ragent-overview.html",
+    "repository": {
+      "url": "https://github.com/nageoffer/ragent",
+      "revision": "9057ae2730e92879440b05591384519ce509d201",
+      "link_mode": "local-only"
+    },
+    "views": [
+      {
+        "id": "agent-route",
+        "label": "Agent 取资料",
+        "focus": [
+          "tool-entry",
+          "prepare",
+          "dispatch",
+          "vector",
+          "post",
+          "agent-evidence"
+        ],
+        "note": "返回原文与规则，最终推理由主 Agent 完成。"
+      },
+      {
+        "id": "workflow-route",
+        "label": "Workflow 生成回答",
+        "focus": [
+          "workflow-entry",
+          "prepare",
+          "dispatch",
+          "vector",
+          "post",
+          "workflow-llm",
+          "workflow-sse"
+        ],
+        "note": "独立管线将知识上下文转为 Prompt，再调用 LLMService 输出 SSE。"
+      },
+      {
+        "id": "optional-route",
+        "label": "按开关扩展通道",
+        "focus": [
+          "dispatch",
+          "vector",
+          "keyword",
+          "graph",
+          "web",
+          "post"
+        ],
+        "note": "默认只开向量召回，其他通道需开启并配置对应后端或凭证。"
+      }
+    ]
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "tool-entry",
+      "type": "backend",
+      "label": "知识检索工具",
+      "sublabel": "KnowledgeSearchFacade",
+      "explanation": "入口一：search_knowledge 将独立查询交给 Facade。Facade 传空历史进行改写拆问；歧义立即返回澄清语，零证据返回空提示。成功时只渲染资料原文和答题规则，不调用 LLM 合成检索回答。",
+      "sources": [
+        {
+          "path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/tool/KnowledgeSearchTool.java",
+          "line": 93,
+          "end_line": 120,
+          "label": "工具调用 Facade"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/KnowledgeSearchFacade.java",
+          "line": 98,
+          "end_line": 132,
+          "label": "门面编排与原文返回"
+        }
+      ],
+      "href": "ragent-agent.html",
+      "emphasis": true
+    },
+    {
+      "id": "workflow-entry",
+      "type": "backend",
+      "label": "独立问答管线",
+      "sublabel": "StreamChatPipeline",
+      "explanation": "入口二：/rag/v3/chat 经 RAGChatServiceImpl 进入管线。先加载记忆，再改写及识别意图；歧义可直接返回，system-only 意图跳过检索直接生成回答。图中向下的 KB 路径只表示无歧义且需要知识库的请求。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/controller/RAGChatController.java",
+          "line": 51,
+          "end_line": 57,
+          "label": "SSE 控制器"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/impl/RAGChatServiceImpl.java",
+          "line": 51,
+          "end_line": 67,
+          "label": "进入问答管线"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/pipeline/StreamChatPipeline.java",
+          "line": 82,
+          "end_line": 99,
+          "label": "主流程及短路"
+        }
+      ]
+    },
+    {
+      "id": "prepare",
+      "type": "backend",
+      "label": "改写与意图",
+      "sublabel": "含歧义检查",
+      "explanation": "两入口复用 QueryRewriteService、IntentResolver 与 IntentGuidanceService。Facade 使用空历史，查询已由主 Agent 消解指代；Workflow 使用会话历史。歧义检查在检索前短路；Workflow 还会跳过 system-only 的 KB 检索。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/KnowledgeSearchFacade.java",
+          "line": 98,
+          "end_line": 125,
+          "label": "工具侧改写与歧义"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/pipeline/StreamChatPipeline.java",
+          "line": 104,
+          "end_line": 160,
+          "label": "Workflow 历史和分支"
+        }
+      ]
+    },
+    {
+      "id": "dispatch",
+      "type": "backend",
+      "label": "检索调度",
+      "sublabel": "共享预算 · 超时隔离",
+      "explanation": "RetrievalEngine 为子问题共享召回、候选池和上下文预算。MultiChannelRetrievalEngine 统一解析定向或全局作用域，只并发执行已启用通道。每路失败或超时降级为空结果；超时只放弃结果，不保证底层执行已中断。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/retrieval/RetrievalEngine.java",
+          "line": 65,
+          "end_line": 99,
+          "label": "子问题共享预算"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/retrieval/MultiChannelRetrievalEngine.java",
+          "line": 176,
+          "end_line": 214,
+          "label": "执行启用通道"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/retrieval/MultiChannelRetrievalEngine.java",
+          "line": 298,
+          "end_line": 335,
+          "label": "超时及作用域"
+        }
+      ],
+      "emphasis": true
+    },
+    {
+      "id": "vector",
+      "type": "backend",
+      "label": "向量召回",
+      "sublabel": "默认开启 · pgvector",
+      "explanation": "VectorSearchChannel 按作用域执行定向加补充、或全局检索。默认后端为 PgVectorRetrieverService：调用 EmbeddingService，再通过 collection 过滤执行 PostgreSQL 向量相似度查询。Milvus 可由 rag.vector.type=milvus 切换，不是当前默认。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/retrieval/channel/VectorSearchChannel.java",
+          "line": 66,
+          "end_line": 117,
+          "label": "向量通道及嵌入"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/vector/PgVectorRetrieverService.java",
+          "line": 34,
+          "end_line": 90,
+          "label": "PG 装配和查询"
+        },
+        {
+          "path": "bootstrap/src/main/resources/application.yaml",
+          "line": 97,
+          "end_line": 114,
+          "label": "默认后端"
+        }
+      ],
+      "tag": "默认"
+    },
+    {
+      "id": "keyword",
+      "type": "backend",
+      "label": "关键词召回",
+      "sublabel": "默认关闭 · 可配 ES",
+      "explanation": "KeywordSearchChannel 按开关执行范围内检索。启用需开 keyword 通道且设置 rag.keyword.type=es；默认后端为 none。ES 实现对 content 做匹配，并以 collection_name 限定知识库。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/retrieval/channel/KeywordSearchChannel.java",
+          "line": 63,
+          "end_line": 94,
+          "label": "关键词通道调用"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/keyword/EsKeywordRetrieverService.java",
+          "line": 45,
+          "end_line": 79,
+          "label": "ES 装配及查询"
+        },
+        {
+          "path": "bootstrap/src/main/resources/application.yaml",
+          "line": 164,
+          "end_line": 180,
+          "label": "默认通道开关"
+        }
+      ],
+      "tag": "可选"
+    },
+    {
+      "id": "graph",
+      "type": "backend",
+      "label": "图谱召回",
+      "sublabel": "默认关闭 · 可配 LightRAG",
+      "explanation": "图谱通道开启后，调用 LightRagClient.retrieveByScope，传递问题、查询模式及有效知识库范围；全局检索仍过滤无主证据。默认 rag.graph.type=none，graph 通道关闭；启用还需配置图谱后端。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/retrieval/channel/GraphSearchChannel.java",
+          "line": 71,
+          "end_line": 100,
+          "label": "调用图谱客户端"
+        },
+        {
+          "path": "bootstrap/src/main/resources/application.yaml",
+          "line": 113,
+          "end_line": 118,
+          "label": "默认图谱后端"
+        },
+        {
+          "path": "bootstrap/src/main/resources/application.yaml",
+          "line": 171,
+          "end_line": 180,
+          "label": "图谱通道开关"
+        }
+      ],
+      "tag": "可选"
+    },
+    {
+      "id": "web",
+      "type": "backend",
+      "label": "联网召回",
+      "sublabel": "默认关闭 · 需凭证",
+      "explanation": "仅通道开启且存在 API key 时执行。WebSearchChannel 以 HTTP GET 请求 You.com 并转成候选分片，HTTP 失败等情况降级为空结果。默认不开启；本图不包含真实凭证或私有部署地址。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/retrieval/channel/WebSearchChannel.java",
+          "line": 96,
+          "end_line": 143,
+          "label": "条件及 HTTP 调用"
+        },
+        {
+          "path": "bootstrap/src/main/resources/application.yaml",
+          "line": 171,
+          "end_line": 183,
+          "label": "默认联网开关"
+        }
+      ],
+      "tag": "可选"
+    },
+    {
+      "id": "post",
+      "type": "backend",
+      "label": "融合与证据",
+      "sublabel": "去重 → 精排 → 闸门",
+      "explanation": "启用通道返回后依次执行去重、RRF 融合截断、元数据富化、Rerank 和证据闸门。多通道才做加权 RRF，单通道仅截断。最高有效精排分低于阈值时丢弃整批；运行期整批无精排分时告警放行。结果沿原调用返回，输出用途由调用入口决定。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/retrieval/MultiChannelRetrievalEngine.java",
+          "line": 116,
+          "end_line": 133,
+          "label": "后处理顺序"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/retrieval/postprocessor/FusionPostProcessor.java",
+          "line": 108,
+          "end_line": 145,
+          "label": "多路才做 RRF"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/retrieval/postprocessor/EvidenceGatePostProcessor.java",
+          "line": 108,
+          "end_line": 141,
+          "label": "批级闸门与缺分放行"
+        }
+      ],
+      "emphasis": true
+    },
+    {
+      "id": "agent-evidence",
+      "type": "backend",
+      "label": "原文交主 Agent",
+      "sublabel": "资料原文 + 答题规则",
+      "explanation": "Agent 路径：非空检索结果由 KnowledgeEvidenceRenderer 按文档归组并去重，渲染 retrieval/document 原文与有证据意图的规则。KnowledgeSearchTool 将文本交回主 Agent；检索门面不做二次 LLM 回答合成。零证据与歧义返回明确提示。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/KnowledgeSearchFacade.java",
+          "line": 124,
+          "end_line": 151,
+          "label": "原文及有证据规则"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/prompt/KnowledgeEvidenceRenderer.java",
+          "line": 48,
+          "end_line": 62,
+          "label": "按文档渲染原文"
+        },
+        {
+          "path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/tool/KnowledgeSearchTool.java",
+          "line": 109,
+          "end_line": 137,
+          "label": "交回工具结果"
+        }
+      ],
+      "href": "ragent-agent.html"
+    },
+    {
+      "id": "workflow-llm",
+      "type": "backend",
+      "label": "Workflow 生成",
+      "sublabel": "上下文 → LLMService",
+      "explanation": "仅 Workflow 的 KB 检索非空时，装配来源、grounding 与引用编号，将检索上下文、历史和问题转为结构化消息，调用 LLMService.streamChat。RoutingLLMService 选择候选模型并做首包探测。Agent 的 Facade 原文路径不经过此回答合成。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/pipeline/StreamChatPipeline.java",
+          "line": 159,
+          "end_line": 190,
+          "label": "非空检索及引用"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/pipeline/StreamChatPipeline.java",
+          "line": 217,
+          "end_line": 240,
+          "label": "结构化消息与流式调用"
+        },
+        {
+          "path": "infra-ai/src/main/java/com/nageoffer/ai/ragent/infra/chat/RoutingLLMService.java",
+          "line": 116,
+          "end_line": 156,
+          "label": "模型路由与首包"
+        }
+      ]
+    },
+    {
+      "id": "workflow-sse",
+      "type": "backend",
+      "label": "SSE 回答",
+      "sublabel": "流式正文与来源",
+      "explanation": "独立 Workflow 的 StreamChatEventHandler 通过 SseEmitterSender 发送 message、finish、done 事件并累积回答正文。零检索结果分支直接发送无资料提示，不进入知识回答合成。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/handler/StreamChatEventHandler.java",
+          "line": 183,
+          "end_line": 195,
+          "label": "正文回调"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/handler/StreamChatEventHandler.java",
+          "line": 214,
+          "end_line": 236,
+          "label": "结束事件"
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/pipeline/StreamChatPipeline.java",
+          "line": 163,
+          "end_line": 170,
+          "label": "空结果直接提示"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "tool-prepare",
+      "from": "tool-entry",
+      "to": "prepare",
+      "label": "独立查询"
+    },
+    {
+      "id": "workflow-prepare",
+      "from": "workflow-entry",
+      "to": "prepare",
+      "label": "含会话历史"
+    },
+    {
+      "id": "prepare-dispatch",
+      "from": "prepare",
+      "to": "dispatch",
+      "label": "无歧义且需 KB"
+    },
+    {
+      "id": "dispatch-vector",
+      "from": "dispatch",
+      "to": "vector",
+      "label": "默认启用"
+    },
+    {
+      "id": "dispatch-keyword",
+      "from": "dispatch",
+      "to": "keyword",
+      "label": "开通道并配 ES"
+    },
+    {
+      "id": "dispatch-graph",
+      "from": "dispatch",
+      "to": "graph",
+      "label": "开通道并配图谱"
+    },
+    {
+      "id": "dispatch-web",
+      "from": "dispatch",
+      "to": "web",
+      "label": "开通道且有凭证"
+    },
+    {
+      "id": "vector-post",
+      "from": "vector",
+      "to": "post",
+      "label": "向量候选"
+    },
+    {
+      "id": "keyword-post",
+      "from": "keyword",
+      "to": "post",
+      "label": "启用时的候选"
+    },
+    {
+      "id": "graph-post",
+      "from": "graph",
+      "to": "post",
+      "label": "启用时的候选"
+    },
+    {
+      "id": "web-post",
+      "from": "web",
+      "to": "post",
+      "label": "启用时的候选"
+    },
+    {
+      "id": "post-agent",
+      "from": "post",
+      "to": "agent-evidence",
+      "label": "返回工具调用方"
+    },
+    {
+      "id": "post-workflow",
+      "from": "post",
+      "to": "workflow-llm",
+      "label": "Workflow 且非空"
+    },
+    {
+      "id": "llm-sse",
+      "from": "workflow-llm",
+      "to": "workflow-sse",
+      "label": "流式回调"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "共享检索，回答权归调用方",
+      "items": [
+        "search_knowledge：主 Agent → Facade → 检索 → 原文与规则 → 主 Agent 推理。",
+        "独立 Workflow：管线 → 检索 → 上下文与 Prompt → LLMService → SSE。",
+        "融合后两条箭头表示返回各自调用方，不是检索引擎选择输出路径。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "默认配置与可选能力",
+      "items": [
+        "源码快照：9057ae2730e92879440b05591384519ce509d201。仅 vector 通道默认启用，keyword、graph、web-search 默认关闭（application.yaml:171–180）。",
+        "默认向量后端为 PostgreSQL/pgvector；Milvus、ES、LightRAG 及联网搜索按配置启用。",
+        "本图是静态源码解释，没有执行在线检索或验证外部服务可用性。"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "降级与证据边界",
+      "items": [
+        "歧义在检索前短路；工具零证据返回固定提示。Workflow 的 system-only 分支跳过 KB 检索。",
+        "子问题共享预算；通道失败或超时只损失该路结果。超时不等于底层任务已取消。",
+        "闸门不是逐条删低分：最高分不足时丢整批；整批无精排分时运行期告警放行。"
+      ]
+    }
+  ]
+}

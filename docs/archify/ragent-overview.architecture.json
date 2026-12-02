@@ -1,0 +1,328 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Ragent · 系统架构总览",
+    "locale": "zh-CN",
+    "output": "docs/archify/ragent-overview.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/nageoffer/ragent",
+      "revision": "9057ae2730e92879440b05591384519ce509d201",
+      "link_mode": "local-only"
+    }
+  },
+  "layout": {
+    "mode": "auto"
+  },
+  "components": [
+    {
+      "id": "web",
+      "type": "frontend",
+      "label": "前端应用",
+      "sublabel": "React · 双引擎入口",
+      "explanation": "鉴权后读取系统设置的 engine.type，选择 Agent 或 Workflow 聊天界面；读取失败回退 Workflow。聊天使用 SSE 接收文本、工具事件与确认卡。知识库管理页面也从这里发起上传和分块。",
+      "sources": [
+        {
+          "path": "frontend/src/components/common/EngineGate.tsx",
+          "line": 35,
+          "end_line": 55
+        },
+        {
+          "path": "frontend/src/stores/engineStore.ts",
+          "line": 13,
+          "end_line": 29
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "ragent-agent.html",
+          "label": "Agent 执行与工具"
+        },
+        {
+          "href": "ragent-retrieval.html",
+          "label": "检索与 Workflow"
+        },
+        {
+          "href": "ragent-ingestion.html",
+          "label": "文档入库"
+        }
+      ]
+    },
+    {
+      "id": "app",
+      "type": "backend",
+      "label": "业务主应用",
+      "sublabel": "bootstrap · Spring Boot",
+      "explanation": "bootstrap 聚合 agent、rag、system、infra-ai、framework。AgentScope 提供 ReAct 循环；项目实现业务编排、工具策略、SSE、状态和长期记忆。RAG Workflow 是仍保留的独立入口；知识工具返回原文和规则，由主 Agent 作答。图中箭头为按能力归组的逻辑 I/O，精确调用请进入详细图。",
+      "sources": [
+        {
+          "path": "bootstrap/pom.xml",
+          "line": 14,
+          "end_line": 25
+        },
+        {
+          "path": "bootstrap/src/main/java/com/nageoffer/ai/ragent/RagentApplication.java",
+          "line": 29,
+          "end_line": 44
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/KnowledgeSearchFacade.java",
+          "line": 98,
+          "end_line": 132
+        }
+      ],
+      "drilldowns": [
+        {
+          "href": "ragent-agent.html",
+          "label": "Agent 运行与确认恢复"
+        },
+        {
+          "href": "ragent-retrieval.html",
+          "label": "检索和双引擎"
+        },
+        {
+          "href": "ragent-ingestion.html",
+          "label": "文档摄取与索引"
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "type": "cloud",
+      "label": "模型服务",
+      "sublabel": "Agent 主模型 / 辅助路由",
+      "explanation": "主 Agent 使用 agentChatModel。辅助 Chat、Embedding、Rerank、VLM 由 infra-ai 门面和供应商适配器承接；候选与回退行为按能力分别实现，不能宣称主 Agent 全部走 RoutingLLMService。模型与端点可配置，本次没有连接模型服务。",
+      "sources": [
+        {
+          "path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/config/ReActAgentProvider.java",
+          "line": 148,
+          "end_line": 159
+        },
+        {
+          "path": "infra-ai/src/main/java/com/nageoffer/ai/ragent/infra/model/ModelSelector.java",
+          "line": 107,
+          "end_line": 136
+        },
+        {
+          "path": "infra-ai/src/main/java/com/nageoffer/ai/ragent/infra/chat/RoutingLLMService.java",
+          "line": 116,
+          "end_line": 156
+        }
+      ]
+    },
+    {
+      "id": "postgres",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "业务数据 · 状态 · pgvector",
+      "explanation": "仓库默认关系数据源和向量后端为 PostgreSQL / pgvector。文档元数据、关系块、向量索引与 Agent 状态和用户记忆分别由对应模块读写。此处是逻辑存储汇总，不证明某个生产实例已部署。",
+      "sources": [
+        {
+          "path": "bootstrap/src/main/resources/application.yaml",
+          "line": 16,
+          "end_line": 16
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/core/vector/PgVectorStoreService.java",
+          "line": 35,
+          "end_line": 55
+        },
+        {
+          "path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/state/PgAgentStateStore.java",
+          "line": 40,
+          "end_line": 56
+        }
+      ]
+    },
+    {
+      "id": "redis",
+      "type": "database",
+      "label": "Redis",
+      "sublabel": "运行互斥 · 取消信号",
+      "explanation": "AgentRunGate 使用 Redisson 会话锁和用户配额；StreamTaskManager 记录任务属主、取消标记并使用 Pub/Sub 协作。不是跨节点 exactly-once；锁切换和 Pub/Sub 丢失仍有边界。",
+      "sources": [
+        {
+          "path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/service/handler/AgentRunGate.java",
+          "line": 114,
+          "end_line": 176
+        },
+        {
+          "path": "framework/src/main/java/com/nageoffer/ai/ragent/framework/web/StreamTaskManager.java",
+          "line": 204,
+          "end_line": 210
+        },
+        {
+          "path": "framework/src/main/java/com/nageoffer/ai/ragent/framework/web/StreamTaskManager.java",
+          "line": 266,
+          "end_line": 280
+        }
+      ]
+    },
+    {
+      "id": "objects",
+      "type": "cloud",
+      "label": "对象存储",
+      "sublabel": "默认 S3 兼容",
+      "explanation": "原始文档通过 FileStorageService 保存和读取。默认选择 S3 兼容存储，可配置切换 OSS。这里不写实际地址、桶或凭证。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/config/StorageClientConfig.java",
+          "line": 34,
+          "end_line": 44
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/rag/service/impl/DefaultFileStorageService.java",
+          "line": 95,
+          "end_line": 125
+        }
+      ]
+    },
+    {
+      "id": "mq",
+      "type": "messagebus",
+      "label": "RocketMQ",
+      "sublabel": "分块事务消息",
+      "explanation": "startChunk 发送事务消息，本地回调将文档置 RUNNING；消费者恢复操作人上下文后执行分块。上传建档与开始分块是分开的动作。",
+      "sources": [
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/service/impl/KnowledgeDocumentServiceImpl.java",
+          "line": 269,
+          "end_line": 315
+        },
+        {
+          "path": "rag/src/main/java/com/nageoffer/ai/ragent/knowledge/mq/KnowledgeDocumentChunkConsumer.java",
+          "line": 64,
+          "end_line": 96
+        }
+      ]
+    },
+    {
+      "id": "mcp",
+      "type": "external",
+      "label": "MCP 工具服务",
+      "sublabel": "独立 Spring Boot 进程",
+      "explanation": "通过 /mcp 的 Streamable HTTP 暴露工具。项目客户端在技能遮蔽复查和所需人工确认通过后才调用；MCP 服务还负责业务参数与事务校验。_meta 透传本身不等于外部认证。",
+      "sources": [
+        {
+          "path": "mcp-server/src/main/java/com/nageoffer/ai/ragent/mcp/config/McpServerConfig.java",
+          "line": 64,
+          "end_line": 93
+        },
+        {
+          "path": "agent/src/main/java/com/nageoffer/ai/ragent/agent/tool/McpToolProxy.java",
+          "line": 111,
+          "end_line": 153
+        }
+      ],
+      "tag": "独立进程"
+    },
+    {
+      "id": "bizdb",
+      "type": "database",
+      "label": "工具业务数据",
+      "sublabel": "电商事务示例",
+      "explanation": "MCP Server 的电商执行器通过 Mapper 和事务模板读写库存、购物车与订单。此图按职责区分业务数据；不要求它与主应用 PostgreSQL 位于不同机器。演示工具与真实外部 OA 接入不能混为一谈。",
+      "sources": [
+        {
+          "path": "mcp-server/src/main/java/com/nageoffer/ai/ragent/mcp/executor/bit/BitOrderCreateMcpExecutor.java",
+          "line": 115,
+          "end_line": 155
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "web-to-app",
+      "from": "web",
+      "to": "app",
+      "label": "HTTP / SSE",
+      "variant": "emphasis"
+    },
+    {
+      "id": "app-to-models",
+      "from": "app",
+      "to": "models",
+      "label": "模型 API",
+      "variant": "default"
+    },
+    {
+      "id": "app-to-postgres",
+      "from": "app",
+      "to": "postgres",
+      "label": "JDBC 读写",
+      "variant": "default"
+    },
+    {
+      "id": "app-to-redis",
+      "from": "app",
+      "to": "redis",
+      "label": "锁与取消",
+      "variant": "default"
+    },
+    {
+      "id": "app-to-objects",
+      "from": "app",
+      "to": "objects",
+      "label": "原文读写",
+      "variant": "default"
+    },
+    {
+      "id": "app-to-mq",
+      "from": "app",
+      "to": "mq",
+      "label": "事务发布",
+      "variant": "dashed"
+    },
+    {
+      "id": "mq-to-app",
+      "from": "mq",
+      "to": "app",
+      "label": "消费分块",
+      "variant": "dashed"
+    },
+    {
+      "id": "app-to-mcp",
+      "from": "app",
+      "to": "mcp",
+      "label": "允许后调用",
+      "variant": "security"
+    },
+    {
+      "id": "mcp-to-bizdb",
+      "from": "mcp",
+      "to": "bizdb",
+      "label": "业务事务",
+      "variant": "default"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "从总览进入细节",
+      "items": [
+        "点击业务主应用，可进入 Agent、检索、文档入库三张详细图。",
+        "前端选择两种问答引擎；服务端默认编排类型为 agent。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "代码模块",
+      "items": [
+        "agent：AgentScope 装配、工具、确认、状态与长期记忆。",
+        "rag：知识检索、Workflow、文档摄取与知识管理。",
+        "infra-ai：模型能力门面；framework：SSE、MQ、上下文等公共基础设施；system：身份与审计。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "当前默认与证据边界",
+      "items": [
+        "默认 PostgreSQL / pgvector，检索仅 vector 开启；关键词、图谱、联网默认关闭。",
+        "基于固定提交的静态源码说明；不代表数据库、模型或 MCP 已在本机运行。",
+        "原有未跟踪简历文档与 .DS_Store 不作为图的源码证据。"
+      ]
+    }
+  ]
+}
